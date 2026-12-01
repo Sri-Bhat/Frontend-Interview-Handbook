@@ -1,6 +1,6 @@
 # Two Pointers
 
-> Two Pointers is the natural sibling of [Sliding Window](05-sliding-window.md): both move two indices through the data instead of nesting a second loop, but Two Pointers comes in two distinct flavors — pointers that start at *opposite ends* and converge inward, and pointers that move in the *same direction* at different speeds to compact an array in place. Its headline feature compared to [Hashing](03-hashing.md) and Sliding Window: many of these solutions need **zero extra data structures**, trading a sortedness requirement (or in-place mutation) for true O(1) space. This chapter covers both variants, six classic problems solved end-to-end, and a framework for recognizing which variant a new problem needs.
+> Two Pointers is the natural sibling of [Sliding Window](05-sliding-window.md): both move two indices through the data instead of nesting a second loop, but Two Pointers comes in two distinct flavors — pointers that start at *opposite ends* and converge inward, and pointers that move in the *same direction* at different speeds to compact an array in place. Its headline feature compared to [Hashing](03-hashing.md) and Sliding Window: many of these solutions need **zero extra data structures**, trading a sortedness requirement (or in-place mutation) for true O(1) space. This chapter covers both variants, eight classic problems solved end-to-end, and a framework for recognizing which variant a new problem needs.
 
 ## Table of Contents
 
@@ -14,10 +14,15 @@
 8. [Problem 4: Valid Palindrome](#problem-4-valid-palindrome)
 9. [Problem 5: Container With Most Water](#problem-5-container-with-most-water)
 10. [Problem 6: Three Sum](#problem-6-three-sum)
-11. [The General Approach: How To Solve Any Two Pointers Problem](#the-general-approach-how-to-solve-any-two-pointers-problem)
-12. [Rapid-Fire Interview Q&A](#rapid-fire-interview-qa)
-13. [Key Terms Glossary](#key-terms-glossary)
-14. [Further Reading](#further-reading)
+11. [Problem 7: Sort Colors (Dutch National Flag)](#problem-7-sort-colors-dutch-national-flag)
+12. [Problem 8: Trapping Rain Water](#problem-8-trapping-rain-water)
+13. [The General Approach: How To Solve Any Two Pointers Problem](#the-general-approach-how-to-solve-any-two-pointers-problem)
+14. [Common Mistakes and Pitfalls](#common-mistakes-and-pitfalls)
+15. [Rapid-Fire Interview Q&A](#rapid-fire-interview-qa)
+16. [Senior-Level Interview Scenarios](#senior-level-interview-scenarios)
+17. [Key Terms Glossary](#key-terms-glossary)
+18. [Related Topics](#related-topics)
+19. [Further Reading](#further-reading)
 
 ---
 
@@ -30,6 +35,8 @@
 | "largest area / most water between two lines" | Opposite-ends (greedy) | always move the pointer at the smaller/limiting value |
 | "find all unique triplets/pairs that sum to a target" | Sort + anchor + opposite-ends | fix one element, run the converging-pair search on the rest |
 | "remove / filter / compact an array in place" | Same-direction (fast-slow) | fast scans every element; slow marks the next write position |
+| "trapped water between bars" | Opposite-ends (greedy, with running maxes) | move the pointer at the lower bar; its side's running max is its water level |
+| "sort an array with only a few distinct values (0/1/2) in one pass" | Three-pointer partition (`low`/`mid`/`high`) | swap 0s to the front and 2s to the back; 1s end up in the middle |
 
 The one-sentence version: **whenever you'd otherwise nest a second loop to search from the other end of sorted data, or shift array elements one at a time after a removal, two synchronized pointers usually replace it with O(n) time and O(1) space.**
 
@@ -47,7 +54,7 @@ The one-sentence version: **whenever you'd otherwise nest a second loop to searc
 
 "Two Pointers" actually covers two different techniques that share a name:
 
-- **Opposite-ends (converging) pointers** — `left = 0`, `right = length - 1`, moving toward each other based on a comparison. Used for finding a pair, comparing a sequence against its own reverse (palindromes), or a greedy search for an optimal pair (container with most water). This variant typically **requires the data to be sorted** (or order-meaningful in some other way) for the "which pointer do I move" decision to actually be correct rather than a guess.
+- **Opposite-ends (converging) pointers** — `left = 0`, `right = length - 1`, moving toward each other based on a comparison. Used for finding a pair, comparing a sequence against its own reverse (palindromes), or a greedy search for an optimal pair (container with most water). Every opposite-ends variant needs *something* that makes "which pointer do I move" a proven deduction rather than a guess: **sortedness** for sum-target problems (Find Pair, Three Sum), **symmetry** for palindromes (the outer characters must match), and a **greedy proof** for Container With Most Water and Trapping Rain Water (neither needs sorted input).
 - **Same-direction (fast-slow) pointers** — both start near the beginning; `fast` scans every element, `slow` marks where the next *kept* element should be written. Used for in-place compaction: removing duplicates, filtering values, partitioning. Some fast-slow problems need sorted input for their comparison logic (Remove Duplicates); others don't care about input order at all (Move Zeroes).
 
 ```text
@@ -64,7 +71,7 @@ Just two index variables — often genuinely **no extra data structure**, which 
 
 | Variant | Starting positions | Movement | Typical use |
 |---|---|---|---|
-| Opposite-ends | `left = 0`, `right = length - 1` | Move toward each other | Find Pair, Valid Palindrome, Container With Most Water |
+| Opposite-ends | `left = 0`, `right = length - 1` | Move toward each other | Find Pair, Valid Palindrome, Container With Most Water, Trapping Rain Water |
 | Same-direction (fast-slow) | Both at/near `0` | Both move forward; fast stays ahead of slow | Remove Duplicates, Move Zeroes |
 
 ---
@@ -245,6 +252,7 @@ function isPalindrome(s) {
 - **Empty string or single character** → loop never runs (or exits immediately) → correctly returns `true`.
 - **String with no alphanumeric characters at all** (e.g. `",,,"`) → both pointers skip everything and cross without ever comparing → returns `true` — a vacuous-truth edge case worth stating explicitly if asked.
 - **Must handle both case-insensitivity and punctuation/whitespace skipping** — easy to implement only one and miss the other.
+- **Non-ASCII letters** — `/[a-z0-9]/i` only matches ASCII, so a character like `é` is treated as punctuation and skipped (`isPalindrome('éa')` is `true`). That matches the classic problem's "alphanumeric" definition; for Unicode input, use `/[\p{L}\p{N}]/u` (and iterate by code point).
 
 ---
 
@@ -285,7 +293,7 @@ function maxArea(heights) {
 
 **Trace (abbreviated):** `[1,8,6,2,5,4,8,3,7]` → `(1,7)` width `8` height `1` → area `8`; move left past the `1` → `(8,7)` width `7` height `7` → area **`49`** (the max); every subsequent step produces a smaller area, so `49` is the final answer. ✓ (matches the well-known expected result)
 
-**Complexity:** O(n) time (each pointer moves at most `n` times total), O(1) space — versus brute force's O(n²).
+**Complexity:** O(n) time (the pointers together move at most `n - 1` steps), O(1) space — versus brute force's O(n²).
 
 **Edge cases:**
 - **Fewer than 2 heights** → loop condition `left < right` is false immediately, correctly returns `0` with no special-case guard needed.
@@ -342,7 +350,7 @@ function threeSum(nums) {
 
 **Trace:** `[-1,0,1,2,-1,-4]` → sorted `[-4,-1,-1,0,1,2]`. `i=0` (−4, target 4): pairs `(−1,2)=1`, `(−1,2)=1`, `(0,2)=2`, `(1,2)=3` — always too small, `left` catches `right`, no match. `i=1` (−1, target 1): `(−1,2)=1` → match, push `[-1,-1,2]`, move both → `(0,1)=1` → match, push `[-1,0,1]`, pointers cross. `i=2` (−1): equals previous anchor → skipped (this is what prevents a duplicate `[-1,0,1]`). `i=3` (0, target 0): `(1,2)=3` too big → `right--`, pointers meet. Final: `[[-1,-1,2],[-1,0,1]]`. ✓
 
-**Complexity:** O(n²) time (the sort is O(n log n); the anchor loop times the converging scan dominates at O(n²)), O(1) extra space beyond the sort and the output.
+**Complexity:** O(n²) time (the sort is O(n log n); the anchor loop times the converging scan dominates at O(n²)). Space: O(1) auxiliary beyond the sort and the output — apart from the O(n) sorted copy this implementation makes (`[...nums]`) to avoid mutating the caller's array; sorting `nums` in place instead would remove it.
 
 **Edge cases:**
 - **Fewer than 3 elements** → the anchor loop never runs, returns `[]`.
@@ -352,10 +360,135 @@ function threeSum(nums) {
 
 ---
 
+## Problem 7: Sort Colors (Dutch National Flag)
+
+**Problem statement:** Given an array containing only `0`s, `1`s and `2`s (think red, white, blue), sort it in place so equal values are adjacent and the order is `0`s, then `1`s, then `2`s — in a single pass, without calling a library sort.
+
+```text
+Input:  nums = [2, 0, 2, 1, 1, 0]
+Output: [0, 0, 1, 1, 2, 2]
+```
+
+**Brute force:** `nums.sort((a, b) => a - b)` is O(n log n) — correct, but it ignores the fact that there are only three distinct values. A **counting** pass (count the `0`s, `1`s and `2`s, then overwrite the array) is O(n) time and O(1) space, but it takes two passes.
+
+**Three-pointer approach (Dutch national flag):** extend the fast-slow idea to *three* regions. `low` is the boundary of the finished `0`s, `high` is the boundary of the finished `2`s, and `mid` scans the unknown middle. The invariant: everything before `low` is `0`, everything in `[low, mid)` is `1`, everything after `high` is `2`, and `[mid, high]` is unexamined. Look at `nums[mid]`:
+
+- **`0`** → swap it with `nums[low]` (which is a `1` or `mid` itself), then advance both `low` and `mid`.
+- **`1`** → already in the right region; advance `mid`.
+- **`2`** → swap it with `nums[high]` and shrink `high`. Do **not** advance `mid` — the element just swapped in from the right has not been examined yet.
+
+```js
+function sortColors(nums) {
+  let low = 0;
+  let mid = 0;
+  let high = nums.length - 1;
+
+  while (mid <= high) {
+    if (nums[mid] === 0) {
+      [nums[low], nums[mid]] = [nums[mid], nums[low]];
+      low++;
+      mid++;
+    } else if (nums[mid] === 1) {
+      mid++;
+    } else {
+      [nums[mid], nums[high]] = [nums[high], nums[mid]];
+      high--;
+    }
+  }
+}
+```
+
+**Trace:** `[2,0,2,1,1,0]`, `low=0, mid=0, high=5`.
+
+| Step | `nums[mid]` | Action | Array after | `low, mid, high` |
+|---|---|---|---|---|
+| 1 | `2` | swap with `nums[5]`, `high--` | `[0,0,2,1,1,2]` | `0, 0, 4` |
+| 2 | `0` | swap with `nums[low]` (itself), `low++`, `mid++` | `[0,0,2,1,1,2]` | `1, 1, 4` |
+| 3 | `0` | swap with `nums[low]` (itself), `low++`, `mid++` | `[0,0,2,1,1,2]` | `2, 2, 4` |
+| 4 | `2` | swap with `nums[4]`, `high--` | `[0,0,1,1,2,2]` | `2, 2, 3` |
+| 5 | `1` | `mid++` | `[0,0,1,1,2,2]` | `2, 3, 3` |
+| 6 | `1` | `mid++` — now `mid > high`, loop ends | `[0,0,1,1,2,2]` | `2, 4, 3` |
+
+Result `[0,0,1,1,2,2]`. ✓
+
+**Complexity:** O(n) time — every iteration either advances `mid` or shrinks `high`, so there are at most `n` iterations; O(1) space, one pass.
+
+**Edge cases:**
+- **Empty or single-element array** → the loop never runs, or runs once without changing anything.
+- **Already sorted, or all equal** → every step is an advance with no real swaps (`low` and `mid` move together on `0`s).
+- **The classic bug: advancing `mid` after swapping with `high`.** The swapped-in value could be a `0` that still has to go to the front. Advancing `mid` there leaves it stranded.
+- This is the same three-way partition used inside quicksort variants that handle many equal keys — see [Sorting and Searching](06-sorting-and-searching.md).
+
+---
+
+## Problem 8: Trapping Rain Water
+
+**Problem statement:** Given an array of non-negative integers representing an elevation map where each bar has width `1`, compute how much water it can trap after raining.
+
+```text
+Input:  height = [0, 1, 0, 2, 1, 0, 1, 3, 2, 1, 2, 1]
+Output: 6
+```
+
+**Brute force:** for every index, scan left for the tallest bar and right for the tallest bar; the water above that index is `min(leftMax, rightMax) - height[i]` (if positive) — O(n²) time. Precomputing `leftMax[]` and `rightMax[]` arrays removes the repeated scans: O(n) time, but O(n) extra space.
+
+**Two pointer approach (opposite-ends, running maxima):** the water above a bar depends on the *lower* of the tallest walls on its two sides. Walk `left` and `right` inward, keeping `leftMax` and `rightMax` for the bars seen so far on each side, and always process the side with the **lower current bar**. If `height[left] < height[right]`, then a wall at least as tall as `height[right]` exists somewhere to the right of `left`, so `leftMax` is guaranteed to be the limiting wall for the left bar — whatever the true right-side maximum is, it can only be larger. That lets you finalize the left bar's water immediately (`leftMax - height[left]`), without knowing the exact right maximum. The `else` branch is the mirror image.
+
+```js
+function trap(height) {
+  let left = 0;
+  let right = height.length - 1;
+  let leftMax = 0;
+  let rightMax = 0;
+  let water = 0;
+
+  while (left < right) {
+    if (height[left] < height[right]) {
+      if (height[left] >= leftMax) leftMax = height[left];
+      else water += leftMax - height[left];
+      left++;
+    } else {
+      if (height[right] >= rightMax) rightMax = height[right];
+      else water += rightMax - height[right];
+      right--;
+    }
+  }
+
+  return water;
+}
+```
+
+**Trace:** `[0,1,0,2,1,0,1,3,2,1,2,1]`, `left=0, right=11`.
+
+| Step | Side processed | Bar | Max after | Water added | Total |
+|---|---|---|---|---|---|
+| 1 | left, index 0 (`0 < 1`) | `0` | `leftMax=0` | 0 (new max) | 0 |
+| 2 | right, index 11 (`1 < 1` is false) | `1` | `rightMax=1` | 0 (new max) | 0 |
+| 3 | left, index 1 (`1 < 2`) | `1` | `leftMax=1` | 0 (new max) | 0 |
+| 4 | left, index 2 (`0 < 2`) | `0` | `leftMax=1` | `1 - 0 = 1` | 1 |
+| 5 | right, index 10 (`2 < 2` is false) | `2` | `rightMax=2` | 0 (new max) | 1 |
+| 6 | right, index 9 (`2 < 1` is false) | `1` | `rightMax=2` | `2 - 1 = 1` | 2 |
+| 7 | right, index 8 (`2 < 2` is false) | `2` | `rightMax=2` | 0 (new max) | 2 |
+| 8 | left, index 3 (`2 < 3`) | `2` | `leftMax=2` | 0 (new max) | 2 |
+| 9 | left, index 4 (`1 < 3`) | `1` | `leftMax=2` | `2 - 1 = 1` | 3 |
+| 10 | left, index 5 (`0 < 3`) | `0` | `leftMax=2` | `2 - 0 = 2` | 5 |
+| 11 | left, index 6 (`1 < 3`) | `1` | `leftMax=2` | `2 - 1 = 1` | **6** |
+
+`left` reaches `right` (index 7, the tallest bar) → loop ends, `6`. ✓
+
+**Complexity:** O(n) time (each step moves one pointer inward), O(1) space — versus O(n) space for the prefix/suffix-maximum arrays.
+
+**Edge cases:**
+- **Fewer than 3 bars** → nothing can be trapped; returns `0` (the loop either doesn't run or adds nothing).
+- **Monotonic or flat heights** (`[1,2,3,4]`, `[3,3,3]`) → every bar sets a new max or ties it, so no water is added.
+- **Compare with Container With Most Water** ([Problem 5](#problem-5-container-with-most-water)): both move the pointer at the lower bar, but Container maximizes one rectangle between two lines, while Trapping Rain Water sums the water over *every* bar.
+
+---
+
 ## The General Approach: How To Solve Any Two Pointers Problem
 
 1. **Decide: finding/comparing a pair, or compacting/filtering in place?** That answers which variant you need — opposite-ends for the former, fast-slow for the latter.
-2. **For opposite-ends problems, confirm sortedness** (or sort first if the problem allows it). Sortedness is what makes "move `left` forward" or "move `right` backward" a *correct* deduction instead of a guess.
+2. **For opposite-ends problems, identify what justifies the movement rule.** Sum-target problems need sorted input (sort first if the problem allows it and you don't need original indices); palindromes rely on symmetry; container/rain-water problems rely on a greedy argument and need no sorting. Whatever it is, that justification is what makes "move `left` forward" or "move `right` backward" a *correct* deduction instead of a guess.
 3. **Decide the movement rule for opposite-ends problems** — this is the crux of the whole pattern:
    - Comparing a sum against a target → move whichever pointer moves the sum toward the target (too small → `left++`; too large → `right--`).
    - Comparing values at both ends directly (palindromes) → advance both pointers together on a match; skip over invalid/irrelevant positions individually.
@@ -365,6 +498,18 @@ function threeSum(nums) {
 6. **Check the shared edge cases:** empty or single-element input, the pointer-crossing stopping condition (`left >= right`), and — specifically for opposite-ends problems — whether sortedness is actually guaranteed or merely assumed.
 
 Two Pointers' opposite-ends variant is often "the [Hashing](03-hashing.md) problem, but the input happens to be sorted" — recognizing when sortedness turns an O(n)-*space* solution into an O(1)-*space* one is one of the highest-value instincts in this whole handbook.
+
+---
+
+## Common Mistakes and Pitfalls
+
+1. **Using opposite-ends sum logic on unsorted input** — "sum too small → `left++`" is only a valid deduction when everything to the right of `left` is ≥ `nums[left]`. On unsorted data the pointers silently skip the answer. Sort first (and lose original indices) or use a hash map.
+2. **Using fast-slow dedup on unsorted input** — Remove Duplicates only compares against the last *written* value, so `[1, 2, 1]` returns `3`. It is a sorted-array algorithm.
+3. **Off-by-one in the stopping condition** — `left < right` (pair problems, palindromes, Container) versus `mid <= high` (Sort Colors, where `nums[mid]` is still unexamined when `mid === high`). Mixing them up either skips the last element or compares an element with itself.
+4. **Advancing `mid` after swapping with `high` in Sort Colors** — the element swapped in from the right has never been examined. Only advance `mid` after swapping with `low`.
+5. **Forgetting duplicate skipping in Three Sum** — you need *both* the anchor skip (`sorted[i] === sorted[i - 1]`) and the `left`/`right` skip after recording a match. Leaving out either yields repeated triplets; skipping the anchor with the wrong comparison (`sorted[i] === sorted[i + 1]`) drops valid triplets such as `[-1, -1, 2]`.
+6. **Moving the wrong pointer in greedy problems** — in Container With Most Water and Trapping Rain Water, move the pointer at the *lower* bar. Moving the taller one can only shrink the width without any chance of raising the limiting height.
+7. **Reusing a global (`g`/`y`) regex across calls** — it keeps `lastIndex` between `.test()` calls and silently skips matches; character-class helpers such as `isAlphanumeric` should use a non-global regex.
 
 ---
 
@@ -388,6 +533,28 @@ HashMap Two Sum: O(n) space, works on unsorted input, preserves original indices
 **Q: Is reusing the regular expression in `isAlphanumeric` safe to call repeatedly in a loop, like in Valid Palindrome?**
 Yes here, because the regex has no `g`/`y` flag. A **global** regex (`/pattern/g`) is stateful — it remembers `lastIndex` between calls — so reusing the same global regex instance across unrelated calls can silently skip matches. Without `g`, every `.test()` call is independent.
 
+**Q: Why does Sort Colors use `mid <= high` instead of `mid < high`, and why doesn't it advance `mid` after swapping with `high`?**
+When `mid === high` that one cell is still unexamined, so the loop must run once more. And the value swapped in from `high` has never been looked at — it may be a `0` that belongs at the front — so `mid` must stay put and re-examine it. After swapping with `low`, the swapped-in value is a `1` (or `mid` itself) that has already been classified, so advancing is safe.
+
+**Q: How can Trapping Rain Water finalize a bar's water before it knows the true maximum on the other side?**
+It always processes the side with the lower current bar. If `height[left] < height[right]`, a wall at least `height[right]` tall exists to the right, so the right-side maximum is ≥ `height[left]` and the water above the left bar is limited by `leftMax` alone — whatever the exact right maximum turns out to be.
+
+---
+
+## Senior-Level Interview Scenarios
+
+### S1. "An upstream service promises sorted data, and your pair-sum helper occasionally returns wrong answers in production. How do you handle that?"
+The two-pointer logic silently trusts its precondition: on unsorted input it returns a plausible-looking wrong answer, never an error. Decide who owns the guarantee. At a trust boundary, pay an O(n) check (one pass comparing neighbours) before the O(n) search, or assert in development builds only. If you must sort first, sort a copy (never the caller's array) with an explicit numeric comparator, because the default sort is lexicographic. If the same data is queried many times, sort once and reuse; for a single query on unsorted data, a hash set is O(n) and needs no precondition. Verify with randomized tests against an O(n²) brute force, including empty, single-element and duplicate-heavy inputs.
+
+### S2. "Valid Palindrome must now work on user-generated text in many languages. What breaks?"
+`s[i]` indexes UTF-16 code units, so an emoji or other astral character is two units and two pointers will compare its halves separately, producing wrong answers. Iterate by code point (`Array.from(s)` costs O(n) extra space, which you must be honest about versus the O(1) claim), or step over surrogate pairs manually. Visually identical text may also differ in encoding: `é` can be one code point or `e` plus a combining accent, so normalize (`normalize('NFC')`) first. Lowercasing is language-sensitive too: `'İ'.toLowerCase()` yields two code units. Finally, agree the product definition of "alphanumeric" and "same letter" before coding, then pin it down with a table of test strings.
+
+### S3. "You need to compact a huge array (or a stream) in place without freezing the UI or corrupting shared state. How do you adapt Move Zeroes or Remove Duplicates?"
+Same-direction pointers read forward only, so the algorithm works on a stream: `fast` is the read cursor, `slow` is the write cursor, and memory stays O(1) regardless of input size. The entire state is two integers, so the work can be chunked and resumed (yield between slices, or run in a Web Worker on a transferred buffer) without restarting. The hazards are ownership ones: in-place mutation changes every other reference to that array, fails on a frozen array (it throws in strict mode), and is a bug if the array is framework state that must be treated as immutable. Return a new array in those cases and accept the O(n) space. Test that the input is untouched when copying is promised, and that the relative order of kept elements is preserved.
+
+### S4. "In review, someone asks why 3Sum uses sort-plus-two-pointers instead of a hash map. How do you justify it, and what are the failure modes?"
+Both approaches are O(n²) time; the sorted version needs O(1) extra space beyond the sort, and duplicate handling is structural: skip equal values at the anchor and after each match, instead of de-duplicating results through a set of string keys. The output itself can be quadratic in size for adversarial inputs, so O(n²) is not just an implementation artifact. Trade-offs: sorting mutates (or copies) the input and loses original indices, so it fits "return values" problems but not "return indices" ones. Failure modes are missed duplicate-skip guards, infinite loops when a pointer is not advanced after a match, and comparator mistakes. Verify by comparing normalized results against an O(n³) brute force on small random arrays with many repeated values.
+
 ---
 
 ## Key Terms Glossary
@@ -396,7 +563,19 @@ Yes here, because the regex has no `g`/`y` flag. A **global** regex (`/pattern/g
 - **Same-direction (fast-slow) pointers** — two indices both moving forward through a structure; one (fast) scans every element, the other (slow) marks the next write position for a kept element.
 - **In-place** — modifying a structure using only its own storage, without allocating a second structure proportional to the input size (O(1) extra space).
 - **Greedy choice** — committing to the locally-optimal move at each step without reconsidering it later; correct here because it's provable that no better answer is ever lost by doing so (e.g. Container With Most Water).
+- **Dutch national flag (three-way partition)** — partitioning an array into three regions (`<`, `=`, `>` a pivot, or `0`/`1`/`2`) in one pass using `low`, `mid` and `high` pointers.
 - **Stateful regex** — a `RegExp` instance with the `g` or `y` flag, which remembers `lastIndex` between `.test()`/`.exec()` calls; reusing one across unrelated calls can cause silently wrong results.
+
+---
+
+## Related Topics
+
+- [Two Sum](03-hashing.md#problem-1-two-sum) — the unsorted-input alternative: O(n) space with a hash map instead of a sortedness precondition.
+- [Sliding Window](05-sliding-window.md) — the same-direction relative where both indices move forward over a contiguous range.
+- [Sorting and Searching](06-sorting-and-searching.md) — most opposite-ends solutions begin by sorting, so comparator and stability details apply here.
+- [Rotate Array](02-arrays-and-strings.md#problem-4-rotate-array) — an in-place array problem that reuses opposite-ends reversal as a helper.
+- [Detect Cycle](07-linked-lists.md#problem-2-detect-cycle) — fast/slow pointers applied to a linked list instead of an array.
+- [Next Greater Element](08-stacks-and-queues.md#problem-2-next-greater-element) — the monotonic-stack technique, an alternative way to solve Trapping Rain Water.
 
 ---
 
