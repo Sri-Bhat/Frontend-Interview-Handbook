@@ -17,8 +17,10 @@
 11. [The General Approach: How To Solve Any Greedy Problem](#the-general-approach-how-to-solve-any-greedy-problem)
 12. [Common Mistakes and Pitfalls](#common-mistakes-and-pitfalls)
 13. [Rapid-Fire Interview Q&A](#rapid-fire-interview-qa)
-14. [Key Terms Glossary](#key-terms-glossary)
-15. [Further Reading](#further-reading)
+14. [Senior-Level Interview Scenarios](#senior-level-interview-scenarios)
+15. [Key Terms Glossary](#key-terms-glossary)
+16. [Related Topics](#related-topics)
+17. [Further Reading](#further-reading)
 
 ---
 
@@ -31,7 +33,7 @@
 | "Minimum rooms / platforms / resources at once" | Sweep-line with +1/−1 events (or min-heap) | O(n log n) |
 | "Can you reach the end" / "minimum jumps" | Track furthest reach greedily | O(n) |
 | "Circular tour / find a valid starting point" | Total-feasibility check + reset-point greedy | O(n) |
-| "Minimum coins for arbitrary denominations" | **Greedy fails** — use [Dynamic Programming](14-dynamic-programming.md) | O(n·amount) |
+| "Minimum coins for arbitrary denominations" | **Greedy fails** — use [Dynamic Programming](14-dynamic-programming.md) | O(amount · #coins) |
 
 The one-sentence version: **a greedy algorithm commits to the locally best choice at each step and never revisits it — it is only correct when you can argue (via an exchange argument) that no future information could make that choice wrong, and intervals sorted by end time are the canonical example.**
 
@@ -101,7 +103,7 @@ function maxConcurrent(intervals) {
 }
 ```
 
-The crucial detail is the **tie-break**: if one interval ends exactly when another starts, process the `−1` first (for half-open `[start, end)` semantics) so back-to-back intervals don't count as overlapping. Sweep-line runs in O(n log n) time and O(n) space, and generalizes to 2D problems (skyline, rectangle union) far beyond what a heap-based solution handles cleanly.
+The crucial detail is the **tie-break**: if one interval ends exactly when another starts, process the `−1` first (for half-open `[start, end)` semantics) so back-to-back intervals don't count as overlapping. Sweep-line runs in O(n log n) time and O(n) space, and generalizes to 2D problems (skyline, rectangle union), where it is typically paired with a heap or balanced tree holding the currently active items.
 
 ---
 
@@ -151,7 +153,7 @@ function eraseOverlapIntervals(intervals) {
 
 Removals = 4 − 3 = **1** ✓
 
-**Complexity:** O(n log n) time — dominated by the sort; the scan is O(n). O(1) extra space (sorting in place).
+**Complexity:** O(n log n) time — dominated by the sort; the scan is O(n). O(1) extra space beyond the sort (sorting in place; V8's TimSort itself may use up to O(n) auxiliary memory).
 
 **Edge cases:**
 - Empty array or a single interval → 0 removals.
@@ -486,6 +488,24 @@ Both are O(n log n). Sweep-line is less code and generalizes to skyline-type pro
 **Q: Is interval scheduling greedy or DP?**
 Unweighted (maximize count) — greedy by end time. **Weighted** interval scheduling breaks greedy and needs DP with binary search over compatible predecessors.
 
+## Senior-Level Interview Scenarios
+
+### S1. "Design the conflict check for a booking system with millions of events and constant updates."
+
+The chapter's sort-then-scan solutions are **offline**: they re-sort everything per run. For online bookings, keep events in a **balanced ordered structure** (a sorted set or tree keyed by start). If bookings must be disjoint, a new request can only collide with its immediate predecessor and successor, so each check is a neighbour lookup plus an insert, both logarithmic. If overlaps are allowed and you need "everything overlapping this window", an **interval tree** (a BST augmented with the maximum end in each subtree) answers that. A sweep line stays the right tool for batch analytics such as peak concurrency. A plain sorted array has cheap lookups but costly mid-array inserts, and JavaScript has no built-in balanced tree. Partition by resource or tenant so each structure stays small. Verify with a differential test against a naive scan of all events, with touching endpoints and duplicates as explicit cases, and store instants in UTC so DST can't create phantom overlaps.
+
+### S2. "Your greedy scheduler passed every sample and review. How do you find out whether it's actually correct?"
+
+Passing samples proves nothing, because samples are friendly. Two moves: **try to prove it** with an exchange argument, and **try to break it** mechanically. For breaking, write a brute force that enumerates every subset of a small input (up to about a dozen intervals), then fuzz with small coordinate ranges so ties, nesting and touching endpoints occur constantly, and compare the greedy's result with the brute force's. On mismatch, shrink to the smallest failing input. Check validity (output is feasible) separately from optimality (it's the best). The classic catch is "pick the shortest interval first": on `[1,6]`, `[5,8]`, `[7,12]` it picks `[5,8]`, which blocks both others, so it keeps 1 where the optimum is 2. A failing case like that is also the signal to switch to [DP](14-dynamic-programming.md).
+
+### S3. "Max-count scheduling is starving long or low-priority requests. Is that a bug?"
+
+It's an **objective mismatch**, not a coding bug. Sorting by end time provably maximizes the *number* of accepted intervals, and that objective inherently favours short ones, so long requests lose systematically. Fairness or value isn't part of that objective. If requests carry weights, the problem becomes weighted interval scheduling, where greedy-by-end no longer works and you need DP. If the goal is fairness (per-tenant quotas, ageing of rejected requests), say so explicitly: those are different problems, and the exchange argument for the unweighted case no longer covers them. Pick the objective with the product owner first, then choose the algorithm. Verify with metrics per class of request (acceptance rate by duration or tenant), not just the total count.
+
+### S4. "Capacity planning: how many rooms or servers does a year of bookings need, and what if bookings arrive live?"
+
+Offline, a sweep line over sorted start/end events gives peak concurrency in O(n log n), dominated by the sort. If timestamps fall on a coarse grid (say minute slots), a difference array over slots avoids the comparison sort. Online, a min-heap of end times works when bookings arrive in start order, because the earliest-ending room is the only candidate to reuse. Out-of-order arrivals break that assumption and need the ordered structure from S1 or periodic batch recomputation. Assigning *specific* rooms (rather than just counting) also pushes you toward the heap. Pitfalls are the same as in the chapter: end-before-start at equal timestamps, half-open semantics, and agreeing on whether a cleaning buffer extends each interval. Verify by replaying historical data and comparing against a brute-force per-minute count.
+
 ## Key Terms Glossary
 
 - **Greedy algorithm** — builds a solution by repeatedly making the locally optimal choice, never revisiting past decisions.
@@ -496,6 +516,15 @@ Unweighted (maximize count) — greedy by end time. **Weighted** interval schedu
 - **Sweep-line** — processing sorted events (+1 at starts, −1 at ends) with a running counter to answer "how many active at once" questions.
 - **Reset-point greedy** — discarding an entire failed prefix at once (Gas Station) because no element inside it can start a valid solution.
 - **Weighted interval scheduling** — the DP variant of activity selection where intervals carry values and greedy-by-end fails.
+
+## Related Topics
+
+- [Dynamic Programming — Coin Change](14-dynamic-programming.md#problem-3-coin-change) — the canonical case where a greedy rule fails and DP takes over.
+- [Arrays and Strings — Merge Intervals](02-arrays-and-strings.md#problem-3-merge-intervals) — the plain start-sorted merge that this chapter's insert and sweep problems build on.
+- [Heaps and Priority Queues](11-heaps-and-priority-queues.md#heapify-heap-sort-and-when-a-heap-beats-sorting) — the min-heap alternative for room-assignment and online scheduling.
+- [Sorting and Searching — Classic Binary Search](06-sorting-and-searching.md#problem-1-classic-binary-search) — the binary search used to find compatible predecessors in weighted interval scheduling.
+- [Tries and Advanced Structures — Range Sum Query (Mutable)](16-tries-and-advanced-structures.md#problem-3-range-sum-query--mutable) — another tree-based structure for dynamic range queries when data changes.
+- [Interview Problem-Solving Patterns](17-problem-solving-patterns.md) — where greedy fits among the other pattern families.
 
 ## Further Reading
 
