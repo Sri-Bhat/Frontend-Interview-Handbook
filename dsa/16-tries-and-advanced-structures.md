@@ -14,12 +14,15 @@
 8. [Problem 1: Implement Trie (Prefix Tree)](#problem-1-implement-trie-prefix-tree)
 9. [Problem 2: Design Add and Search Words](#problem-2-design-add-and-search-words)
 10. [Problem 3: Range Sum Query — Mutable](#problem-3-range-sum-query--mutable)
-11. [Decision Table: Which Structure When](#decision-table-which-structure-when)
-12. [The General Approach: How To Solve Any Advanced-Structure Problem](#the-general-approach-how-to-solve-any-advanced-structure-problem)
-13. [Common Mistakes and Pitfalls](#common-mistakes-and-pitfalls)
-14. [Rapid-Fire Interview Q&A](#rapid-fire-interview-qa)
-15. [Key Terms Glossary](#key-terms-glossary)
-16. [Further Reading](#further-reading)
+11. [Problem 4: Word Search II](#problem-4-word-search-ii)
+12. [Decision Table: Which Structure When](#decision-table-which-structure-when)
+13. [The General Approach: How To Solve Any Advanced-Structure Problem](#the-general-approach-how-to-solve-any-advanced-structure-problem)
+14. [Common Mistakes and Pitfalls](#common-mistakes-and-pitfalls)
+15. [Rapid-Fire Interview Q&A](#rapid-fire-interview-qa)
+16. [Senior-Level Interview Scenarios](#senior-level-interview-scenarios)
+17. [Key Terms Glossary](#key-terms-glossary)
+18. [Related Topics](#related-topics)
+19. [Further Reading](#further-reading)
 
 ---
 
@@ -32,7 +35,7 @@
 | "Prefix sums with point updates" | Fenwick tree | O(log n) query + update, tiny code |
 | "Range min on a **static** array, many queries" | Sparse table | O(1) query after O(n log n) build |
 | "Are these connected?" under merges | Disjoint Set Union | ~O(1) amortized per op |
-| "Dictionary of words + wildcard / grid search" | Trie + backtracking DFS | O(L) walk per branch |
+| "Dictionary of words + wildcard / grid search" | Trie + backtracking DFS ([Problem 2](#problem-2-design-add-and-search-words), [Problem 4](#problem-4-word-search-ii)) | O(L) walk per branch |
 
 The one-sentence version: **when a hash map can't exploit the structure of your queries — shared prefixes, ranges over indices, connectivity under merges — reach for the specialized tree that can.**
 
@@ -104,7 +107,7 @@ class Trie {
 
 **Memory trade-off vs a hash set:** a hash set answers `search` in O(L) too (hashing reads every character), but it *cannot* answer `startsWith` without scanning every stored word. The trie pays for that power with per-node overhead — one Map per character — so for exact-membership-only workloads, a `Set` is smaller and simpler. Shared prefixes partially offset the cost: "car", "card", "care" share three nodes.
 
-**Use cases:** autocomplete and prefix search, spell-check suggestions, IP routing-style longest-prefix matching, and **Word Search II** — finding a dictionary of words in a letter grid by walking the trie and the grid DFS *in lockstep*, pruning any grid path the trie doesn't continue. The backtracking half of that combo is covered in [Recursion and Backtracking](09-recursion-and-backtracking.md).
+**Use cases:** autocomplete and prefix search, spell-check suggestions, IP routing-style longest-prefix matching, and **Word Search II** ([Problem 4](#problem-4-word-search-ii)) — finding a dictionary of words in a letter grid by walking the trie and the grid DFS *in lockstep*, pruning any grid path the trie doesn't continue. The backtracking half of that combo is covered in [Recursion and Backtracking](09-recursion-and-backtracking.md).
 
 ---
 
@@ -452,6 +455,88 @@ class NumArray {
 
 ---
 
+## Problem 4: Word Search II
+
+**Problem statement:** Given an `m × n` board of lowercase letters and a list of words, return every word that can be traced on the board through horizontally or vertically adjacent cells, using each cell at most once per word. Each word is reported once, in any order.
+
+```text
+board = [["o","a"],
+         ["e","t"]]
+words = ["oat", "eat", "tao", "oe"]
+
+Output: ["oe", "oat", "tao"]    ("eat" fails: the only "e" has no adjacent "a")
+```
+
+**Brute force:** Run the classic single-word Word Search (DFS from every cell) once per word — O(k · m · n · 3^(L−1)) for k words of length up to L. Every word re-walks the same board paths from scratch, even when many words share a prefix.
+
+**Approach:** Put all words in a trie (each terminal node stores the word itself), then run **one** DFS from every cell, walking the board and the trie in lockstep. A grid step is only taken if the current trie node has a child for that letter, so a path dies the moment no word continues it, and words sharing a prefix share the walk. Two pruning details make it fast: when a word is found, set `node.word = null` (no duplicates), and when a node ends up with no children and no word, delete it from its parent so later paths never re-enter an exhausted branch. The visited mark is a `'#'` written into the board and restored on backtrack, so the board is unchanged on return (this assumes cells are lowercase letters, never `'#'`; words are non-empty).
+
+```js
+class WSNode {
+  constructor() {
+    this.children = new Map();
+    this.word = null; // the full word that ends here, or null
+  }
+}
+
+function findWords(board, words) {
+  const root = new WSNode();
+  for (const word of words) {
+    let node = root;
+    for (const ch of word) {
+      if (!node.children.has(ch)) node.children.set(ch, new WSNode());
+      node = node.children.get(ch);
+    }
+    node.word = word;
+  }
+
+  const rows = board.length;
+  const cols = rows > 0 ? board[0].length : 0;
+  const found = [];
+
+  function dfs(r, c, parent) {
+    const ch = board[r][c];
+    const node = parent.children.get(ch);
+    if (node === undefined) return;             // trie has no word continuing this way
+
+    if (node.word !== null) {
+      found.push(node.word);
+      node.word = null;                          // report each word once
+    }
+
+    board[r][c] = '#';                           // mark visited (cells are lowercase letters)
+    for (const [dr, dc] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const nr = r + dr;
+      const nc = c + dc;
+      if (nr >= 0 && nr < rows && nc >= 0 && nc < cols && board[nr][nc] !== '#') {
+        dfs(nr, nc, node);
+      }
+    }
+    board[r][c] = ch;                            // backtrack
+
+    if (node.children.size === 0 && node.word === null) parent.children.delete(ch); // prune dead branch
+  }
+
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) dfs(r, c, root);
+  }
+  return found;
+}
+```
+
+**Trace:** the trie holds `o → {a → t (oat), e (oe)}`, `t → a → o (tao)`, `e → a → t (eat)`. Start `(0,0)` `'o'`: trie edge exists, mark visited. Down to `(1,0)` `'e'`: edge exists and it ends the word **oe** → found; `e` has no children, so it is pruned from `o`. Its neighbor `(1,1)` `'t'` has no edge under `e` → dead. Back at `(0,0)`, right to `(0,1)` `'a'` → edge; down to `(1,1)` `'t'` → ends **oat** → found; the `t`, `a` and `o` nodes are now leaves and are pruned in turn. Start `(0,1)` `'a'`: root has no `a` child → nothing. Start `(1,0)` `'e'`: edge `e` exists, but neither neighbor (`'o'`, `'t'`) continues `e → a` → no match, so **eat** is never found. Start `(1,1)` `'t'` → `(0,1)` `'a'` → `(0,0)` `'o'` ends **tao** → found. Result `["oe", "oat", "tao"]` ✓, and the board is back to `[["o","a"],["e","t"]]`.
+
+**Complexity:** building the trie is O(W), W = total characters in all words. The search is O(m · n · 4 · 3^(L−1)) worst case for max word length L (each step has at most 3 unvisited neighbors after the first), but trie pruning cuts most of it in practice and it does **not** multiply by k. Space: O(W) for the trie plus O(L) recursion depth.
+
+**Edge cases:**
+- Empty board or empty word list → `[]`.
+- Duplicate words in the list → reported once (the second insert just overwrites `node.word`).
+- A word that is a prefix of another ("oe" / "oea") → both are found; `node.word = null` does not stop the DFS from continuing deeper.
+- A word needing the same cell twice (e.g. "oo" on a board with a single `o`) → rejected by the `'#'` mark.
+- Board cells and the board as a whole are restored after the call, even when words are found mid-path.
+
+---
+
 ## Decision Table: Which Structure When
 
 | Requirement | Structure |
@@ -516,6 +601,22 @@ A: Each dot branches into all children at that depth — worst case O(26^d · L)
 
 ---
 
+## Senior-Level Interview Scenarios
+
+### S1. "Design the data structure behind autocomplete for millions of terms. Would you ship a Map-based trie?"
+Probably not as-is. A `Map` per node costs far more memory than the characters it holds, and long single-child chains are pure overhead. Options: a **radix (compressed) trie** merges those chains; a **sorted array + binary search** finds the first term at or after the prefix, then scans while terms still start with it — compact, cache-friendly, and simple, but inserts need batch rebuilds. For ranking, storing top-K suggestions per node makes queries O(prefix length + K) but costs memory and makes score updates touch every ancestor; a DFS under short prefixes like "a" can visit a huge subtree. I'd rebuild the index offline from aggregated scores and swap it atomically, caching by prefix. Verify with memory profiling, p99 on one-character prefixes, and a naive filter-and-sort oracle. See [Autocomplete and Typeahead Search](../system-design/03-autocomplete-and-typeahead-search.md).
+
+### S2. "Range queries on a large array: how do you choose between Fenwick, segment tree, and sparse table?"
+Start from the workload, not the structure. **Static data, many min/max/gcd queries** → sparse table: O(1) queries, but O(n log n) memory and any update means a rebuild. **Sums/counts/XOR with frequent point updates** → Fenwick: O(n) memory, tiny code, small constants, but it needs an invertible operation. **Min/max with updates, or range updates** → segment tree (with lazy propagation for range updates): most flexible, more code and memory. If writes are rare and arrive in batches, rebuilding a simpler read-optimized structure may beat a dynamic one. I'd confirm the real read/write ratio first, then validate the choice with a differential test against a plain loop.
+
+### S3. "A dashboard shows totals for arbitrary date ranges. Prefix-sum snapshot or an online structure?"
+Prefix sums answer any range in O(1) after an O(n) build, and are trivially correct — ideal when data lands in periodic batches (hourly or daily rollups) and the snapshot is immutable, which also makes it easy to cache and share. If counters change continuously and users need fresh numbers, rebuilding per event is O(n) each time; a Fenwick tree gives O(log n) update and query for sums. Neither helps with measures that aren't subtractable — distinct users or percentiles over a range can't be derived from two prefix values — those need pre-aggregated buckets or sketch structures. Use integer counts, not floats, to avoid drift. Handle late-arriving events explicitly, and test against a naive `slice().reduce()`.
+
+### S4. "How do you gain confidence that your trie or segment tree is correct?"
+Write a deliberately naive reference (an array scan, or a `Set` plus `startsWith` filter) and run **randomized differential tests**: generate random operation sequences, apply them to both, and compare after every step. Use a seeded PRNG so any failure replays exactly, keep sizes small so edge cases (empty input, single element, power-of-two boundaries, duplicate words, wildcard-only patterns) occur often, and shrink failing sequences to a minimal repro. Add invariant checks too, such as a tree's root equalling the sum of its elements. Complement this with a few hand-written regression cases for each bug found; the random tests find them, the fixed tests keep them from returning.
+
+---
+
 ## Key Terms Glossary
 
 - **Trie (prefix tree)** — a tree keyed by characters; a root-to-node path spells a prefix, `isEnd` marks complete words.
@@ -528,6 +629,18 @@ A: Each dot branches into all children at that depth — worst case O(26^d · L)
 - **Idempotent operation** — one where applying it to overlapping inputs doesn't change the result (min, max, gcd).
 - **Disjoint Set Union (Union-Find)** — merge-only grouping with near-constant amortized `find`/`union`.
 - **Inverse Ackermann α(n)** — the almost-constant function bounding DSU's amortized cost.
+
+---
+
+## Related Topics
+
+- [Autocomplete and Typeahead Search](../system-design/03-autocomplete-and-typeahead-search.md) — the system-level design that these trie and ranking trade-offs feed into.
+- [Graphs — Union-Find (Disjoint Set Union)](12-graphs.md#union-find-disjoint-set-union) — the full DSU implementation recapped in this chapter.
+- [Bit Manipulation and Math — The Core Trick Kit](15-bit-manipulation-and-math.md#the-core-trick-kit) — the `n & -n` trick that drives Fenwick indexing.
+- [Arrays and Strings — Prefix Sums and Difference Arrays](02-arrays-and-strings.md#prefix-sums-and-difference-arrays) — the static baseline that Fenwick and segment trees extend with updates.
+- [Heaps — Top K Frequent Elements](11-heaps-and-priority-queues.md#problem-2-top-k-frequent-elements) — top-K selection, as needed for ranked suggestions.
+- [Sorting and Searching — Binary Search Master Template](06-sorting-and-searching.md#the-binary-search-master-template) — the lower-bound search behind the sorted-array alternative to a trie.
+- [Recursion and Backtracking](09-recursion-and-backtracking.md) — the DFS machinery that Word Search II combines with a trie.
 
 ---
 
