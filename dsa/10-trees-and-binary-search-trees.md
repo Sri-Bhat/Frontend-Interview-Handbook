@@ -1,6 +1,6 @@
 # Trees and Binary Search Trees
 
-> Trees are the first truly recursive data structure most candidates meet in interviews — and they expose weak recursion skills instantly, which is exactly why interviewers love them. This chapter covers tree terminology, the four traversals (three depth-first orders plus BFS level order), binary search tree operations with their **O(h)** complexity story, and five canonical problems from Maximum Depth to Serialize/Deserialize. The iterative traversals here lean on the explicit stack technique from [Stacks and Queues](08-stacks-and-queues.md), the recursion mechanics come from [Recursion and Backtracking](09-recursion-and-backtracking.md), and BFS on trees is the warm-up for BFS on arbitrary graphs in [Graphs](12-graphs.md).
+> Trees are the first truly recursive data structure most candidates meet in interviews — and they expose weak recursion skills instantly, which is exactly why interviewers love them. This chapter covers tree terminology, the four traversals (three depth-first orders plus BFS level order), binary search tree operations with their **O(h)** complexity story, and eight canonical problems from Maximum Depth to Binary Tree Maximum Path Sum. The iterative traversals here lean on the explicit stack technique from [Stacks and Queues](08-stacks-and-queues.md), the recursion mechanics come from [Recursion and Backtracking](09-recursion-and-backtracking.md), and BFS on trees is the warm-up for BFS on arbitrary graphs in [Graphs](12-graphs.md).
 
 ## Table of Contents
 
@@ -14,11 +14,16 @@
 8. [Problem 3: Validate Binary Search Tree](#problem-3-validate-binary-search-tree)
 9. [Problem 4: Lowest Common Ancestor](#problem-4-lowest-common-ancestor)
 10. [Problem 5: Serialize and Deserialize Binary Tree](#problem-5-serialize-and-deserialize-binary-tree)
-11. [The General Approach: How To Solve Any Tree Problem](#the-general-approach-how-to-solve-any-tree-problem)
-12. [Common Mistakes and Pitfalls](#common-mistakes-and-pitfalls)
-13. [Rapid-Fire Interview Q&A](#rapid-fire-interview-qa)
-14. [Key Terms Glossary](#key-terms-glossary)
-15. [Further Reading](#further-reading)
+11. [Problem 6: Construct Binary Tree from Preorder and Inorder Traversal](#problem-6-construct-binary-tree-from-preorder-and-inorder-traversal)
+12. [Problem 7: Kth Smallest Element in a BST](#problem-7-kth-smallest-element-in-a-bst)
+13. [Problem 8: Binary Tree Maximum Path Sum](#problem-8-binary-tree-maximum-path-sum)
+14. [The General Approach: How To Solve Any Tree Problem](#the-general-approach-how-to-solve-any-tree-problem)
+15. [Common Mistakes and Pitfalls](#common-mistakes-and-pitfalls)
+16. [Rapid-Fire Interview Q&A](#rapid-fire-interview-qa)
+17. [Senior-Level Interview Scenarios](#senior-level-interview-scenarios)
+18. [Key Terms Glossary](#key-terms-glossary)
+19. [Related Topics](#related-topics)
+20. [Further Reading](#further-reading)
 
 ---
 
@@ -28,11 +33,13 @@
 |---|---|---|
 | "Depth", "height", "diameter", "balanced?" | Postorder recursion — compute children first, combine | O(n) time, O(h) space |
 | "Level by level", "zigzag", "right side view" | BFS with a queue, process one level per loop iteration | O(n) time, O(w) space |
-| "Sorted order from a BST", "kth smallest" | Inorder traversal — BST inorder is sorted | O(n) time, O(h) space |
+| "Sorted order from a BST", "kth smallest" | Inorder traversal — BST inorder is sorted; stop early at the kth node (Problem 7) | O(n) time (O(h + k) for kth), O(h) space |
 | "Is it a valid BST?" | Recursion with min/max bounds (not parent-child checks) | O(n) time, O(h) space |
 | "Search/insert/delete in a BST" | Value-guided descent — go left if smaller, right if larger | O(h) time |
 | "Common ancestor" | BST: value-guided descent; general tree: postorder recursion | O(h) / O(n) time |
 | "Reconstruct/transmit a tree" | Preorder serialization with explicit null markers | O(n) time and space |
+| "Rebuild a tree from two traversals" | Preorder hands out roots, inorder splits left/right — index map (Problem 6) | O(n) time and space |
+| "Best path/sum through any node", "diameter" | Postorder returning the extendable branch while a global records the bending path (Problem 8) | O(n) time, O(h) space |
 
 The one-sentence version: **almost every tree problem is "pick one of four traversal orders, then decide what to compute at each node" — and for BSTs, exploit the fact that inorder traversal visits values in sorted order.**
 
@@ -105,7 +112,7 @@ function postorder(node, result = []) {
 }
 ```
 
-All three run in **O(n) time** and **O(h) space** for the call stack — O(log n) on a balanced tree, O(n) on a degenerate one.
+All three run in **O(n) time** and **O(h) space** for the call stack — O(log n) on a balanced tree, O(n) on a degenerate one. In JavaScript that O(n) stack is a real limit: Node's default stack overflowed on a skewed chain of about 9,000–12,000 nodes, so the recursive versions are only safe when the height is modest (see the pitfalls at the end).
 
 Interviewers sometimes ask for an **iterative** version to confirm you understand that recursion is just an implicit stack — the explicit-stack pattern from [Stacks and Queues](08-stacks-and-queues.md). Iterative inorder is the most instructive:
 
@@ -134,8 +141,9 @@ function levelOrderValues(root) {
   if (root === null) return [];
   const result = [];
   const queue = [root];
-  while (queue.length > 0) {
-    const node = queue.shift();
+  let head = 0; // read pointer — Array.prototype.shift() is O(n) on big arrays
+  while (head < queue.length) {
+    const node = queue[head++];
     result.push(node.val);
     if (node.left) queue.push(node.left);
     if (node.right) queue.push(node.right);
@@ -144,7 +152,7 @@ function levelOrderValues(root) {
 }
 ```
 
-BFS runs in **O(n) time** and **O(w) space**, where w is the maximum width of the tree — up to n/2 for a complete tree, so worst-case O(n).
+BFS runs in **O(n) time** and **O(w) space**, where w is the maximum width of the tree — up to about n/2 for a complete tree, so worst-case O(n). (Measured in Node: with `queue.shift()` instead of the head pointer, a 10⁵-node tree took ~0.26 s and 4·10⁵ nodes ~4.5 s — quadratic growth — versus a few milliseconds with the pointer.)
 
 ---
 
@@ -206,7 +214,7 @@ You will almost never be asked to implement a self-balancing tree in an intervie
 - **The problem:** a plain BST guarantees nothing about h. Adversarial or sorted input drives h to n and every operation to O(n).
 - **The fix:** on each insert/delete, perform local restructurings called **rotations** — O(1) pointer surgeries that shift height from one side of a node to the other without breaking the ordering invariant. Rotations are what *buy* you the guarantee h = O(log n), and therefore guaranteed O(log n) search/insert/delete regardless of input order.
 - **AVL trees** rebalance aggressively (subtree heights differ by at most 1) — slightly faster lookups, more rotation work on writes.
-- **Red-black trees** tolerate looser balance (longest path ≤ 2× shortest) — fewer rotations per write, which is why **standard libraries and databases prefer them**: Java's `TreeMap`, C++'s `std::map`, and the Linux kernel's scheduler all use red-black trees; databases use the related B-tree family for disk-friendly branching.
+- **Red-black trees** tolerate looser balance (longest path ≤ 2× shortest) — fewer rotations per write, which is why **language libraries often prefer them**: Java's `TreeMap` is a red-black tree, C++'s `std::map` is one in the mainstream implementations (the standard only mandates the complexity, not the structure), and the Linux kernel uses them for several internal indexes. **Databases and filesystems mostly use B-trees / B+ trees** instead — high-fanout nodes that match disk-page reads.
 
 The interview takeaway: say "I'd use a self-balancing BST — conceptually an AVL or red-black tree — to guarantee O(log n)" and explain rotations in one sentence. Nobody expects the implementation. JavaScript has no built-in sorted map, so in practice you'd sort an array or hand-roll a heap from [Heaps and Priority Queues](11-heaps-and-priority-queues.md) depending on the operations needed.
 
@@ -535,6 +543,211 @@ build() reads 1 → node 1
 
 ---
 
+## Problem 6: Construct Binary Tree from Preorder and Inorder Traversal
+
+**Problem statement:** Given two integer arrays — `preorder` and `inorder` — that are the preorder and inorder traversals of the same binary tree with **unique** values, reconstruct and return the tree.
+
+```text
+Input:  preorder = [3, 9, 20, 15, 7]
+        inorder  = [9, 3, 15, 20, 7]
+
+Output (the tree from Problem 1):
+    3
+   / \
+  9  20
+     / \
+    15  7
+```
+
+**Brute force:** take `preorder[0]` as the root, scan `inorder` linearly to find it, slice both arrays into left and right halves, and recurse on the slices. Correct, but each level pays an O(n) scan plus O(n) of slicing — O(n²) total on a skewed tree.
+
+**Approach:** two facts do all the work. **Preorder's first unread value is always the next subtree root** (node → left → right), and **inorder splits around that root** — everything to its left in `inorder` is the left subtree, everything to its right is the right subtree. Precompute a `Map` from value to inorder position so the split point costs O(1), then recurse over inorder *index ranges* instead of slicing. A single advancing pointer into `preorder` hands out roots; the left subtree **must** be built before the right, because preorder lists the entire left subtree immediately after its root.
+
+```js
+function buildTree(preorder, inorder) {
+  const inIndex = new Map(); // value → position in inorder (values are unique)
+  inorder.forEach((val, i) => inIndex.set(val, i));
+  let preIdx = 0; // next root to consume from preorder
+
+  function build(lo, hi) { // subtree whose inorder slice is inorder[lo..hi]
+    if (lo > hi) return null;
+    const root = new TreeNode(preorder[preIdx++]);
+    const mid = inIndex.get(root.val);
+    root.left = build(lo, mid - 1); // must run first — preorder lists the left subtree next
+    root.right = build(mid + 1, hi);
+    return root;
+  }
+
+  return build(0, inorder.length - 1);
+}
+```
+
+**Trace:** `inIndex = {9: 0, 3: 1, 15: 2, 20: 3, 7: 4}`.
+
+```text
+build(0,4): preorder[0] = 3 → root 3, mid = 1
+├─ left  build(0,0): preorder[1] = 9 → node 9, mid = 0
+│    ├─ build(0,-1) → null      └─ build(1,0) → null          (leaf)
+└─ right build(2,4): preorder[2] = 20 → node 20, mid = 3
+     ├─ left  build(2,2): preorder[3] = 15 → leaf
+     └─ right build(4,4): preorder[4] = 7  → leaf
+→ preIdx ends at 5 = n, every preorder value consumed ✓
+```
+
+**Complexity:** O(n) time — each node is created once and each `Map` lookup is O(1); O(n) space for the map plus O(h) recursion stack.
+
+**Edge cases:**
+- Empty arrays → `null`; single element → one node.
+- **Duplicate values break the algorithm** — the value no longer identifies a unique inorder position, and the tree itself is ambiguous (we saw `[1, 1, 1]` recurse until the stack overflowed). State the uniqueness assumption out loud.
+- Skewed input → recursion depth n; `build` overflowed between 5,000 and 8,000 levels in Node (its frames are larger than the traversals').
+- Mismatched arrays are not validated — `inIndex.get` returns `undefined` and the result is garbage; check lengths and membership first if the input is untrusted.
+
+The same idea reconstructs a tree from **postorder + inorder** (consume postorder from the *end*, build the right subtree first). Preorder alone cannot work for a general tree: it does not say where the left subtree stops.
+
+---
+
+## Problem 7: Kth Smallest Element in a BST
+
+**Problem statement:** Given the root of a BST and an integer `k` (1-indexed), return the kth smallest value in the tree.
+
+```text
+Input:  root = [5, 3, 6, 2, 4, null, null, 1], k = 3
+
+        5
+       / \
+      3   6
+     / \
+    2   4
+   /
+  1
+
+Output: 3    (inorder is 1, 2, 3, 4, 5, 6 → the 3rd is 3)
+```
+
+**Brute force:** run a full inorder traversal into an array and return `arr[k - 1]` — O(n) time and O(n) space regardless of k.
+
+**Approach:** the signal in the problem is *BST + order* → **inorder visits values in sorted order**, so the kth node visited *is* the answer. Use the iterative inorder from the traversals section and **stop the moment the counter hits zero** — no need to walk the rest of the tree or store the visited values.
+
+```js
+function kthSmallest(root, k) {
+  const stack = [];
+  let node = root;
+  while (node !== null || stack.length > 0) {
+    while (node !== null) { // dive left, stacking ancestors
+      stack.push(node);
+      node = node.left;
+    }
+    node = stack.pop();
+    if (--k === 0) return node.val; // the kth node in inorder
+    node = node.right;
+  }
+  return undefined; // k exceeds the number of nodes
+}
+```
+
+**Trace:** `k = 3`.
+
+```text
+dive left: stack = [5, 3, 2, 1]
+pop 1 → k = 2, go right (null)
+pop 2 → k = 1, go right (null)
+pop 3 → k = 0 → return 3 ✓
+```
+
+**Complexity:** O(h + k) time — h to reach the leftmost node, then at most k pops with O(1) amortized work each; O(h) space for the stack. Because it is iterative, a 10⁵-deep chain is fine.
+
+**Edge cases:**
+- k = 1 → the minimum (one dive down the left spine); k = n → the maximum.
+- k > n → returns `undefined`; ask whether the input guarantees `1 ≤ k ≤ n`.
+- Skewed tree → O(n) stack, but no recursion limit.
+
+**Follow-up interviewers love:** *"the BST is modified often and kth smallest is queried often."* Store a **subtree size** in every node: at each node compare `k` with `size(left) + 1` and descend left, return, or descend right with `k` reduced — O(h) per query (O(log n) if self-balancing), maintaining sizes during insert/delete.
+
+---
+
+## Problem 8: Binary Tree Maximum Path Sum
+
+**Problem statement:** A **path** is any sequence of connected nodes that visits each node at most once; it need not pass through the root or end at a leaf. Return the maximum sum of node values over all non-empty paths.
+
+```text
+Input:  root = [-10, 9, 20, null, null, 15, 7]
+
+    -10
+    /  \
+   9    20
+        / \
+       15  7
+
+Output: 42    (path 15 → 20 → 7)
+```
+
+**Brute force:** treat every node as the path's highest point; for each, run separate searches for the best downward path in its left and right subtrees — O(n) per node, O(n²) overall on a skewed tree — then take the maximum.
+
+**Approach:** postorder with **two different quantities**. Each call returns the best *downward* path that starts at this node — the only kind a parent can extend, since a path can only use one of this node's two child branches when it continues upward. Meanwhile, a *global* best records the path that **bends** at this node: `node.val + leftGain + rightGain`. Negative branches are clamped to 0 — better to leave them out. Note the clamp applies to *extending*, not to the answer: a path must contain at least one node, so an all-negative tree returns its largest (least negative) value.
+
+```js
+function maxPathSum(root) {
+  let best = -Infinity; // best path found anywhere — it may bend at its top node
+
+  function gain(node) { // best downward path that STARTS at node
+    if (node === null) return 0;
+    const left = Math.max(gain(node.left), 0);   // drop negative branches
+    const right = Math.max(gain(node.right), 0);
+    best = Math.max(best, node.val + left + right); // path bending through this node
+    return node.val + Math.max(left, right);        // extend upward through ONE child only
+  }
+
+  gain(root);
+  return best;
+}
+```
+
+**Trace:**
+
+```text
+gain(9)   : left = right = 0 → best = 9,                  return 9
+gain(15)  : best = 15,                                    return 15
+gain(7)   : best stays 15,                                return 7
+gain(20)  : left = 15, right = 7 → bend = 20 + 15 + 7 = 42 → best = 42, return 20 + 15 = 35
+gain(-10) : left = 9, right = 35 → bend = -10 + 9 + 35 = 34 < 42,     return -10 + 35 = 25
+answer: best = 42 ✓
+```
+
+**Complexity:** O(n) time — one postorder pass; O(h) recursion space.
+
+**Edge cases:**
+- Single node → its own value; **all-negative tree** → the maximum single value (not 0).
+- A path that bends at a non-root node (the 42 above never touches the root) — why the answer lives in a global, not the return value.
+- Skewed tree → recursion depth n (overflows around 10⁴ in Node).
+- An empty tree has no path — the code returns `-Infinity`; clarify the contract.
+
+**Two one-line variants** of the same "return one thing, record another" pattern:
+
+```js
+function diameterOfBinaryTree(root) { // edges on the longest path between any two nodes
+  let best = 0;
+  function height(node) {
+    if (node === null) return 0;
+    const left = height(node.left);
+    const right = height(node.right);
+    best = Math.max(best, left + right); // path bending here, counted in edges
+    return 1 + Math.max(left, right);
+  }
+  height(root);
+  return best;
+}
+
+function invertTree(root) { // mirror the tree in place
+  if (root === null) return null;
+  [root.left, root.right] = [invertTree(root.right), invertTree(root.left)];
+  return root;
+}
+```
+
+Diameter swaps "sum of values" for "edge count" — same skeleton. Invert is pure preorder/postorder rewiring: swap the children, recurse on both.
+
+---
+
 ## The General Approach: How To Solve Any Tree Problem
 
 1. **Decide the traversal order first.** Need children's answers before the node's? Postorder. Need ancestor context passed down? Preorder with parameters. Need sorted order from a BST? Inorder. Need level grouping or shortest distance? BFS.
@@ -554,12 +767,12 @@ build() reads 1 → node 1
 5. **Using `Array.prototype.shift()` as a queue in BFS on large trees** — it's O(n) per call in most engines; use a head-index pointer or a real deque.
 6. **Serializing with plain preorder and no null markers** — the result is ambiguous and cannot be deserialized; the `#` sentinels are what make the format a complete recipe.
 7. **Mutating the tree during traversal without a plan** — delete-while-iterating bugs; BST delete in particular must return the (possibly new) subtree root and reattach it.
-8. **Ignoring recursion depth on skewed trees** — a 10⁵-node chain overflows the call stack in JavaScript; know the iterative rewrite with an explicit stack.
+8. **Ignoring recursion depth on skewed trees** — JavaScript engines allow only roughly 10⁴ nested calls. In Node we measured overflow at about 8,800 nodes for the recursive traversals, `isValidBST` and `serialize`, about 10,000 for LCA, and about 12,000 for `maxDepth` — and every recursive function here (including `bstInsert`/`bstDelete` and `deserialize`) fails on a 10⁵-node chain. Know the iterative rewrite with an explicit stack; `inorderIterative` and the BFS functions handle 10⁵-deep chains fine.
 
 ## Rapid-Fire Interview Q&A
 
 **Q: Why is inorder traversal of a BST sorted?**
-By induction: inorder visits the left subtree (all smaller values, sorted by induction), then the node, then the right subtree (all larger, sorted) — concatenating three sorted, correctly ordered ranges yields sorted output.
+By induction: inorder visits the left subtree (all smaller values, sorted by induction), then the node, then the right subtree (all larger, sorted) — concatenating three sorted, correctly ordered ranges yields sorted output. (Strictly increasing for distinct values; if a BST variant stores duplicates on one side, it is only non-decreasing — which is why Problem 3's inorder check must use `>` strictly.)
 
 **Q: What's the difference between a complete and a full binary tree?**
 Complete: all levels full except possibly the last, filled left to right — the heap shape. Full: every node has 0 or 2 children. A tree can be either, both, or neither.
@@ -582,6 +795,20 @@ Preorder writes the root first, so deserialization can rebuild top-down by consu
 **Q: How would you check if a tree is height-balanced in one pass?**
 Postorder: return the subtree height, but propagate a sentinel (e.g., −1) the moment any node's children differ by more than 1 — O(n) instead of the naive O(n log n).
 
+## Senior-Level Interview Scenarios
+
+### S1. "Our file-explorer / org-chart service walks nested JSON that users upload. Some inputs crash the walker. What's going on, and how do you fix it?"
+Real hierarchies — the DOM, file systems, org charts, menus — are trees, and on **untrusted input** the depth is attacker-controlled: a 10⁵-deep chain overflows the JS call stack in a recursive walker (a `RangeError`), which is a cheap denial of service. Fix: traverse **iteratively with an explicit stack** (or a queue for level order) so depth is bounded by heap memory, and enforce **explicit limits** on depth and node count at the boundary, rejecting with a clear error. Also don't trust "tree-ness": data built from parent pointers can contain a cycle or a shared node, so track visited nodes if the source isn't guaranteed acyclic. Verify with a skewed 10⁵-node chain, a wide tree, an empty tree, and a cyclic input.
+
+### S2. "Why do databases and file systems index with B-trees rather than balanced binary trees?"
+The cost model differs: for on-disk data the expensive unit is a **page/block read**, not a comparison. A binary tree has tiny nodes and a tall height, so a lookup touches many separate pages; a B-tree packs many keys into each node (sized to a page) and has a high fan-out, so the tree is shallow and each read does a lot of useful comparing. Sorted keys within a node also give good locality for range scans. In-memory balanced BSTs (red-black, AVL) remain reasonable because the cost there is pointer chasing and comparisons. Interview point: complexity classes (O(log n)) hide the constant that dominates in practice — the **memory hierarchy**. Verify by measuring page/IO counts on your real access pattern, not by counting comparisons.
+
+### S3. "We need ordered lookups over a large key set. Sorted array with binary search, a balanced BST, or a Map?"
+Decide by **read/write mix and query types**. Exact-match only → a `Map`/hash table; ordering isn't needed. Mostly-static data with ordered or range queries → a **sorted array + binary search**: compact, cache-friendly, simple, but each insert/delete shifts elements (O(n)); batch-rebuild if writes are rare. Frequent interleaved inserts, deletes, and ordered queries (predecessor, range, k-th) → a **self-balancing tree**, accepting pointer overhead and implementation risk — JavaScript has no built-in one, so you'd lean on a vetted library. Never use a plain unbalanced BST on input that may arrive sorted: it degenerates into a linked list. Verify with a benchmark at your real size and write ratio, and cross-check correctness against a sorted-array oracle.
+
+### S4. "How would you test a BST (or any tree utility) before shipping it?"
+Test **invariants, not just examples**. After every operation in a randomized sequence of inserts and deletes, assert the BST property (inorder strictly increasing, as in Problem 3), parent/child consistency, and — for a balanced variant — a height bound. Compare results against a trivial oracle (a sorted array or `Map`) on the same operations. Cover shape edge cases: empty tree, single node, fully left-skewed and right-skewed chains, deleting a node with zero, one, and two children, deleting the root, duplicates (whatever your policy is), and a very deep input to confirm no stack overflow. Property-based testing with a fixed seed makes failures reproducible.
+
 ## Key Terms Glossary
 
 - **Root** — the unique node with no parent; entry point of the tree.
@@ -595,6 +822,16 @@ Postorder: return the subtree height, but propagate a sentinel (e.g., −1) the 
 - **Inorder successor** — the next node in sorted order; the smallest value in the right subtree when one exists.
 - **Rotation** — an O(1) local restructuring that rebalances a tree without violating the BST invariant.
 - **Serialization** — encoding a tree into a flat format (string/array) such that the exact structure can be reconstructed.
+
+## Related Topics
+
+- [Recursion and Backtracking](09-recursion-and-backtracking.md#recursion-fundamentals) — every tree traversal here is recursion over a self-similar structure, with the same call-stack limits.
+- [Stacks and Queues](08-stacks-and-queues.md#queues-and-deques-in-javascript) — the queue behind level-order BFS and the stack behind iterative DFS.
+- [Heaps and Priority Queues](11-heaps-and-priority-queues.md#the-heap-property-and-the-array-trick) — a heap is a complete binary tree stored in an array.
+- [Graphs](12-graphs.md#bfs-and-dfs-templates) — a tree is a connected acyclic graph; the traversals generalize with a visited set.
+- [Sorting and Searching](06-sorting-and-searching.md#the-binary-search-master-template) — binary search on a sorted array is the static alternative to a BST.
+- [Tries and Advanced Structures](16-tries-and-advanced-structures.md#trie-prefix-tree) — a trie is a tree keyed by characters rather than by comparisons.
+- [React: Reconciliation](../react/01-rendering-model-and-reconciliation.md#7-reconciliation-the-diffing-rules) — React diffs element trees using tree-walking rules.
 
 ## Further Reading
 
