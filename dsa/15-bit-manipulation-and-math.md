@@ -19,8 +19,10 @@
 13. [The General Approach: How To Solve Any Bit/Math Problem](#the-general-approach-how-to-solve-any-bitmath-problem)
 14. [Common Mistakes and Pitfalls](#common-mistakes-and-pitfalls)
 15. [Rapid-Fire Interview Q&A](#rapid-fire-interview-qa)
-16. [Key Terms Glossary](#key-terms-glossary)
-17. [Further Reading](#further-reading)
+16. [Senior-Level Interview Scenarios](#senior-level-interview-scenarios)
+17. [Key Terms Glossary](#key-terms-glossary)
+18. [Related Topics](#related-topics)
+19. [Further Reading](#further-reading)
 
 ---
 
@@ -59,7 +61,7 @@ Practical rules:
 - **Use `>>>` (unsigned right shift)** when you want zero-fill instead of sign extension; `x >>> 0` is the idiom for "reinterpret as unsigned 32-bit".
 - **Bit tricks silently break beyond 2³¹.** If the problem involves values or masks that may exceed 32 bits, switch to `BigInt` (`1n << 40n` works fine) or avoid bitwise ops entirely.
 - `>>` is **arithmetic** right shift: it copies the sign bit, so `-8 >> 1 === -4` but `-8 >>> 1` is a huge positive number.
-- `Math.floor(x / 2)` and `x >> 1` agree for non-negative x but differ for negative x — prefer the explicit `Math.floor`/`Math.trunc` for general arithmetic, keep shifts for bit work.
+- `Math.floor(x / 2)` and `x >> 1` agree for every integer inside the signed 32-bit range (including negatives: `-3 >> 1 === -2 === Math.floor(-1.5)`), but `x >> 1` silently wraps once |x| reaches 2³¹, and neither matches `Math.trunc(x / 2)` for negative odd x — use the explicit `Math.floor`/`Math.trunc` for general arithmetic, keep shifts for bit work.
 
 ---
 
@@ -95,7 +97,7 @@ const clearBit = (n, i) => n & ~(1 << i);
 const toggleBit = (n, i) => n ^ (1 << i);
 ```
 
-**`n & (n - 1)` clears the lowest set bit.** Subtracting 1 flips the lowest set bit to 0 and all bits below it to 1; ANDing wipes them all. Two classic consequences:
+**`n & (n - 1)` clears the lowest set bit.** Subtracting 1 flips the lowest set bit to 0 and all bits below it to 1; ANDing wipes them all. Two classic consequences (both **32-bit only** — `&` coerces operands to signed 32-bit, so they are valid for |n| < 2³¹: `isPowerOfTwo(3 * 2 ** 32)` wrongly returns `true` and `popcount(2 ** 32 + 7)` returns 3 instead of 4; use `BigInt` such as `n > 0n && (n & (n - 1n)) === 0n` for larger values):
 
 ```js
 // Power of two: exactly one set bit
@@ -128,7 +130,7 @@ console.log(12 & -12); // 4   (12 = 0b1100, lowest set bit is 0b100)
 
 ## Bitmask as Subset Representation
 
-A set of n items (n ≤ ~25 in practice) maps to an integer mask: bit i set ⇔ item i included. Iterating all 2ⁿ masks enumerates every subset:
+A set of n items (n ≤ ~25 in practice; `1 << n` goes negative at n = 31, so the loop below silently returns `[]`) maps to an integer mask: bit i set ⇔ item i included. Iterating all 2ⁿ masks enumerates every subset:
 
 ```js
 function allSubsets(items) {
@@ -167,6 +169,8 @@ function gcd(a, b) {
 const lcm = (a, b) => (a / gcd(a, b)) * b;
 ```
 
+These assume non-negative inputs: `gcd(48, -18)` returns `-6` (wrap arguments in `Math.abs`), and `lcm(0, 0)` is `NaN` (`0 / 0`) — guard zero if it can occur.
+
 Modulo trace for `gcd(48, 18)`: (48, 18) → (18, 48 % 18 = 12) → (12, 18 % 12 = 6) → (6, 12 % 6 = 0) → **6** ✓. Runs in O(log min(a, b)) — each pair of steps at least halves the smaller argument.
 
 ### Primality testing to √n
@@ -204,7 +208,7 @@ xⁿ in O(log n) by squaring: write n in binary; square the base each bit, multi
 
 ### Combinatorics quick kit: nCr via Pascal's row
 
-Computing factorials overflows float64 fast (`21!` already exceeds 2⁵³). Building Pascal's triangle row by row keeps every intermediate value equal to an actual binomial coefficient — as small as possible:
+Computing factorials overflows float64 fast (`19!` is the first factorial above 2⁵³). Building Pascal's triangle row by row keeps every intermediate value equal to an actual binomial coefficient — as small as possible:
 
 ```js
 function nCr(n, r) {
@@ -220,7 +224,7 @@ function nCr(n, r) {
 }
 ```
 
-O(n²) time, O(n) space — fine for the n ≤ 60-ish range where the answer itself is still a safe integer. Beyond that, use `BigInt`.
+O(n²) time, O(n) space — fine for n ≤ 56, where every binomial coefficient (the largest, C(56, 28) ≈ 7.6 × 10¹⁵) is still a safe integer; from n = 57 the middle entries (e.g. C(57, 25)) exceed 2⁵³ and come out inexact. Beyond that, use `BigInt`.
 
 ---
 
@@ -374,7 +378,7 @@ Output: 0.25
 
 **Brute force:** Multiply x into a result n times — O(n). For n = 2³¹ − 1 that's two billion multiplications; the interviewer wants O(log n).
 
-**Approach:** **Binary exponentiation.** Write n in binary. Repeatedly square the base; whenever the current lowest bit of n is 1, multiply the base into the result. Each iteration halves n, so there are O(log n) steps. For negative n, compute x⁻ⁿ... actually compute positive power of 1/x. For exact huge integer results (or modular power), run the identical loop in `BigInt`.
+**Approach:** **Binary exponentiation.** Write n in binary. Repeatedly square the base; whenever the current lowest bit of n is 1, multiply the base into the result. Each iteration halves n, so there are O(log n) steps. For negative n, replace x with 1/x and n with −n, then compute the positive power. For exact huge integer results (or modular power), run the identical loop in `BigInt`.
 
 ```js
 function myPow(x, n) {
@@ -459,7 +463,7 @@ function countPrimes(n) {
 1. **Assuming bitwise ops work on full JS numbers.** They truncate to signed 32 bits — `1 << 31` is negative and `1 << 32` is 1.
 2. **Using `>>` when you meant `>>>`.** Arithmetic shift drags the sign bit along; hash-mixing and unsigned work need zero-fill.
 3. **Trusting `%` with negative operands.** `-5 % 3 === -2` in JS. Wrap with `((x % m) + m) % m` whenever the dividend can go negative.
-4. **Computing factorials for nCr.** `21!` already exceeds 2⁵³ — use Pascal's row or `BigInt`.
+4. **Computing factorials for nCr.** `19!` already exceeds 2⁵³ — use Pascal's row or `BigInt`.
 5. **Sieving multiples from `2 * p` instead of `p * p`.** Correct but wasteful — and it signals you don't know *why* the sieve is fast.
 6. **Forgetting the n = 0 / negative-exponent branches** in fast power — the loop structure is easy, the boundaries are where it fails.
 7. **Mixing `BigInt` and `number`.** `1n + 1` throws a `TypeError`; convert explicitly at the boundary.
@@ -495,6 +499,22 @@ A: It returns −2 (remainder follows the dividend's sign); normalize with `((x 
 
 ---
 
+## Senior-Level Interview Scenarios
+
+### S1. "We store user permissions as a bitmask in one integer column. What breaks as the product grows?"
+Three things. **Ceiling:** JS bitwise operators work on signed 32-bit values, so a plain `number` mask gives you at most 31 safe flags (bit 31 flips the sign). Past that you need `BigInt`, several mask words, or a `Set` of names. **Serialization:** `BigInt` can't go through `JSON.stringify` (it throws a `TypeError`), so persist it as a string or hex. **Evolution:** bit positions become a wire/storage contract — never reorder or reuse a retired bit, and keep a name-to-bit registry in one module. Readability also suffers in logs, so add a `describe(mask)` helper. Test with property tests: grant/revoke are idempotent, and `has` agrees with a `Set`-based reference.
+
+### S2. "An API returns 64-bit order IDs and prices. How do you handle them in JavaScript?"
+`JSON.parse` turns every number into a float64, so `9007199254740993` silently comes back as `9007199254740992` — past 2⁵³ − 1, distinct IDs collide. Treat IDs as **opaque strings** end to end, ask the backend to serialize them as strings, and use `BigInt` only if you truly need arithmetic. For money, never use floats: `19.99 * 100` evaluates to `1998.9999999999998`. Store **integer minor units (cents)**, round once at a defined boundary, and remember currencies differ in minor-unit digits. When splitting a total, allocate the leftover cents explicitly so parts sum to the whole. Verify with `Number.isSafeInteger` assertions and tests that allocations always sum to the original.
+
+### S3. "You're implementing a hash or checksum in JS and results differ from the Java/C backend. Why, and how do you fix it?"
+Those languages wrap on fixed-width overflow; JS doesn't. A product of two 32-bit values can exceed 2⁵³ and silently lose low bits (`0xffffffff * 0xffffffff` is not exact as a `number`). For 32-bit wraparound use `Math.imul` and finish with `>>> 0` to read the result as unsigned. For "mod 10⁹ + 7"-style math, intermediate products can pass 2⁵³, so reduce with `BigInt` or split the multiplication; `BigInt` is exact but slower, which only matters in hot loops. Validate against published test vectors and a `BigInt` reference over random inputs. Also state the scope: such hashes detect accidental corruption and spread keys; they offer no security against an adversary.
+
+### S4. "A teammate wants a custom prime-based scheme for tokens, and a sieve for 'is this ID prime' checks. Your view?"
+Separate the two. For range queries, a sieve in a `Uint8Array` is compact (one byte per entry); if `n` outgrows memory, a segmented sieve processes it in blocks. For single checks, trial division up to √n suffices for modest sizes, and the cost is the size of the input, not a hidden constant. For **security-relevant** work (tokens, key generation, primes for encryption), don't roll your own: use the platform's Web Crypto / `crypto.getRandomValues` and vetted libraries — `Math.random` isn't cryptographically secure, and `BigInt` arithmetic isn't designed to be constant-time. Review focus: where randomness comes from, and who maintains the primitives.
+
+---
+
 ## Key Terms Glossary
 
 - **IEEE-754 float64** — the single number format behind every JS `number`; exact integers only up to 2⁵³ − 1.
@@ -506,6 +526,17 @@ A: It returns −2 (remainder follows the dividend's sign); normalize with `((x 
 - **Sieve of Eratosthenes** — bulk prime generation by crossing off multiples; O(n log log n).
 - **Modular arithmetic** — arithmetic reduced mod m after every step to bound intermediate values.
 - **GCD / LCM** — greatest common divisor (Euclid's algorithm) and least common multiple (`a / gcd · b`).
+
+---
+
+## Related Topics
+
+- [Recursion and Backtracking](09-recursion-and-backtracking.md) — recursive subset generation is the counterpart to bitmask subset enumeration.
+- [Complexity Analysis](01-complexity-analysis.md) — the framework behind the O(log n) and O(n log log n) claims here.
+- [Fenwick Tree (Binary Indexed Tree)](16-tries-and-advanced-structures.md#fenwick-tree-binary-indexed-tree) — its index stepping is built on the `i & -i` lowest-set-bit trick.
+- [Sqrt(x) — Integer Square Root](06-sorting-and-searching.md#problem-7-sqrtx--integer-square-root) — another integer-math problem where overflow and exactness matter.
+- [Hashing](03-hashing.md) — hash-map usage, as opposed to the checksum-style hashing arithmetic discussed here.
+- [Web Security](../web-security/README.md) — context for why cryptographic primitives should come from vetted libraries.
 
 ---
 
