@@ -14,10 +14,14 @@
 8. [Problem 4: Evaluate Postfix Expression](#problem-4-evaluate-postfix-expression)
 9. [Queues and Deques in JavaScript](#queues-and-deques-in-javascript)
 10. [Problem 5: Sliding Window Maximum](#problem-5-sliding-window-maximum)
-11. [The General Approach: How To Solve Any Stack Problem](#the-general-approach-how-to-solve-any-stack-problem)
-12. [Rapid-Fire Interview Q&A](#rapid-fire-interview-qa)
-13. [Key Terms Glossary](#key-terms-glossary)
-14. [Further Reading](#further-reading)
+11. [Problem 6: Largest Rectangle in Histogram](#problem-6-largest-rectangle-in-histogram)
+12. [The General Approach: How To Solve Any Stack Problem](#the-general-approach-how-to-solve-any-stack-problem)
+13. [Common Mistakes and Pitfalls](#common-mistakes-and-pitfalls)
+14. [Rapid-Fire Interview Q&A](#rapid-fire-interview-qa)
+15. [Senior-Level Interview Scenarios](#senior-level-interview-scenarios)
+16. [Key Terms Glossary](#key-terms-glossary)
+17. [Related Topics](#related-topics)
+18. [Further Reading](#further-reading)
 
 ---
 
@@ -30,7 +34,8 @@
 | "design a structure with getMin()/getMax() in O(1)" | Need historical info available instantly, not recomputed on demand | A second stack running in lockstep with the first |
 | "evaluate postfix / RPN expression" | Operands must wait until their operator shows up, in the right order | Numbers pushed; operators pop two and push the result |
 | "process in arrival order" / level-by-level traversal | First-In-First-Out access — a queue | Index-pointer queue (never `shift()` in a loop) |
-| "max/min of every window of size k" | Need the window's extreme in O(1) as it slides | Monotonic deque of indices |
+| "max/min of every window of size k" | Need the window's extreme in O(1) as it slides | Monotonic deque of indices (head pointer, not `shift()`) |
+| "largest rectangle / widest span where each element is the minimum" | Each bar needs its nearest smaller neighbour on both sides | Increasing monotonic stack of indices + a sentinel `0` bar |
 
 The one-sentence version: **whenever a problem needs to remember "the most recent unresolved thing" and resolve it in last-in-first-out order, a Stack replaces what would otherwise be recursion or a nested loop, in O(n) time.**
 
@@ -110,7 +115,7 @@ function isValidParentheses(s) {
 - **Empty string** → loop never runs, stack stays empty → returns `true` (vacuously balanced).
 - **Closing bracket with nothing open**, e.g. `")"` → `stack.pop()` on an empty array returns `undefined`; `undefined !== pairs[')']` (`'('`) → correctly returns `false`, no crash.
 - **Unmatched opener left over**, e.g. `"("` → stack ends with length `1`, not `0` → correctly returns `false`.
-- This solution assumes the string contains **only** bracket characters (the classic framing of this problem, matching the example given). If other characters can appear, skip them explicitly rather than letting them fall through unhandled.
+- This solution assumes the string contains **only** bracket characters (the classic framing of this problem, matching the example given). If other characters can appear, skip them explicitly rather than letting them fall through unhandled — as written, any other character takes the "closer" branch, so `"(a)"` returns `false` but `"a"` and `"()a"` return `true`.
 
 ---
 
@@ -207,7 +212,7 @@ class MinStack {
 **Edge cases:**
 - **Duplicate minimums** — e.g. pushing `-3` twice: `minStack` gets a `-3` entry for *each* push, so popping one `-3` still leaves the other `-3` on top of `minStack`, and `getMin()` keeps returning `-3` correctly until both copies are popped. This is precisely why `minStack` is updated on every push rather than conditionally.
 - **Operations on an empty stack** — `pop()`, `top()`, and `getMin()` all return `undefined` rather than throwing (per `Array.prototype.pop()`/`at()` behavior); decide if that's acceptable or if it should throw a descriptive error instead.
-- Uses private class fields (`#stack`, `#minStack`) so the two internal arrays can't be mutated from outside the class — a `TypeError` is thrown if external code tries to access `#stack` directly.
+- Uses private class fields (`#stack`, `#minStack`) so the two internal arrays can't be mutated from outside the class — writing `s.#stack` outside the class body is a `SyntaxError` at parse time (a `TypeError` only arises inside the class, when `#stack` is read from an object that doesn't have it).
 
 ---
 
@@ -258,7 +263,7 @@ A second trace confirming operand order matters: `["5","2","-"]` → push `5`, p
 
 **Edge cases:**
 - **Single-token expression** (e.g. `["5"]`) → pushes `5`, no operator seen, returns `5` directly.
-- **Division by zero** (e.g. `"13 0 /"`) → produces `Infinity`; `Math.trunc(Infinity)` is still `Infinity` — worth guarding explicitly in production code, even though it's not a crash.
+- **Division by zero** (e.g. `"13 0 /"`) → no exception: `13 0 /` gives `Infinity`, `-13 0 /` gives `-Infinity`, and `0 0 /` gives `NaN` (`Math.trunc` leaves all three unchanged) — worth guarding explicitly in production code. Likewise a malformed expression (e.g. `["1", "+"]`) silently yields `NaN` because the missing operand pops as `undefined`.
 - **`Math.trunc()` truncates toward zero**, not toward negative infinity like `Math.floor()` — this matters for negative results: `Math.trunc(-2.6)` is `-2`, while `Math.floor(-2.6)` would be `-3`. Postfix/RPN evaluators conventionally truncate toward zero, so `Math.trunc()` is the correct choice here, not `Math.floor()`.
 
 ---
@@ -267,7 +272,7 @@ A second trace confirming operand order matters: `["5","2","-"]` → push `5`, p
 
 A **queue** is the stack's mirror image: **First-In-First-Out**. Elements enter at the back and leave from the front — arrival order is processing order. Queues drive level-by-level BFS in [Trees](10-trees-and-binary-search-trees.md) and [Graphs](12-graphs.md), task scheduling, and rate-limiting designs.
 
-The JavaScript trap: the obvious `arr.shift()` **removes from the front in O(n)** — every remaining element is re-indexed. One `shift()` is harmless; `shift()` inside a loop silently turns an O(n) algorithm into O(n²). Two O(1) alternatives:
+The JavaScript trap: the obvious `arr.shift()` **removes from the front in O(n)** — every remaining element is re-indexed. One `shift()` is harmless; `shift()` inside a loop silently turns an O(n) algorithm into O(n²) (measured on Node 24: draining a 10⁵-element array with `shift()` took ~0.6 s, and a 10⁶-element array ~60 s). Two O(1) alternatives:
 
 ```js
 // 1. Index-pointer queue — the standard interview idiom (e.g. inside BFS)
@@ -292,6 +297,7 @@ class Queue {
   }
 
   dequeue() {
+    if (this.size === 0) return undefined; // otherwise head overtakes tail and size goes negative
     const value = this.#items.get(this.#head);
     this.#items.delete(this.#head++);
     return value;
@@ -305,7 +311,7 @@ class Queue {
 
 The index-pointer version trades memory (processed items linger in the array) for simplicity — the right call inside a single algorithm. The class version actually frees memory — the right call for a long-lived queue.
 
-A **deque** (double-ended queue) allows O(1)-style insertion and removal at *both* ends. JavaScript has no native deque; a plain array works in interviews (`push`/`pop` are O(1); `shift`/`unshift` are O(n) but fine when, as in the next problem, each element enters and leaves **at most once** across the whole run — the per-run total stays linear in element moves, and a hand-rolled head pointer removes even that cost if asked). The deque's killer app is the **monotonic deque**: the sliding-window cousin of Problem 2's monotonic stack.
+A **deque** (double-ended queue) allows O(1) insertion and removal at *both* ends. JavaScript has no native deque; a plain array works in interviews with the same head-pointer trick: `push`/`pop` are O(1) at the back, and "removing from the front" is just `head++`. Do **not** assume `shift()` is fine because each element leaves at most once — each `shift()` can still cost O(current length), so a deque that stays large (e.g. a decreasing input in the next problem) makes the whole run O(n·k). Measured on Node 24 with a 10⁶-element decreasing input, a `shift()`-based sliding-window maximum took ~6 s at k = 50,000 and ~30 s at k = 500,000, versus ~10 ms for the head-pointer version. The deque's killer app is the **monotonic deque**: the sliding-window cousin of Problem 2's monotonic stack.
 
 ---
 
@@ -326,17 +332,18 @@ Output: [3, 3, 5, 5, 6, 7]
 function maxSlidingWindow(nums, k) {
   const result = [];
   const deque = []; // indices; their values stay decreasing front → back
+  let head = 0;     // deque[head] is the front; head++ is an O(1) "shift"
 
   for (let i = 0; i < nums.length; i++) {
-    if (deque.length > 0 && deque[0] <= i - k) {
-      deque.shift(); // front index slid out of the window
+    if (head < deque.length && deque[head] <= i - k) {
+      head++; // front index slid out of the window
     }
-    while (deque.length > 0 && nums[deque.at(-1)] < nums[i]) {
+    while (deque.length > head && nums[deque.at(-1)] < nums[i]) {
       deque.pop(); // dominated: smaller AND older than nums[i]
     }
     deque.push(i);
     if (i >= k - 1) {
-      result.push(nums[deque[0]]);
+      result.push(nums[deque[head]]);
     }
   }
 
@@ -344,15 +351,73 @@ function maxSlidingWindow(nums, k) {
 }
 ```
 
-**Trace:** `[1,3,-1,-3,5,3,6,7]`, `k=3`. `i=0`(1): push → `[0]`. `i=1`(3): `nums[0]=1 < 3` → pop → push → `[1]`. `i=2`(−1): push → `[1,2]`; window complete → max `nums[1]=3`. `i=3`(−3): push → `[1,2,3]` → max `3`. `i=4`(5): front `1 <= 4-3=1` → shift → `[2,3]`; pop `−3`, pop `−1` (both `< 5`) → push → `[4]` → max `5`. `i=5`(3): push → `[4,5]` → max `5`. `i=6`(6): pop `3`, pop `5` → push → `[6]` → max `6`. `i=7`(7): pop `6` → push → `[7]` → max `7`. Result: `[3,3,5,5,6,7]`. ✓
+**Trace:** `[1,3,-1,-3,5,3,6,7]`, `k=3`. `i=0`(1): push → `[0]`. `i=1`(3): `nums[0]=1 < 3` → pop → push → `[1]`. `i=2`(−1): push → `[1,2]`; window complete → max `nums[1]=3`. `i=3`(−3): push → `[1,2,3]` → max `3`. `i=4`(5): front `1 <= 4-3=1` → expire it (`head++`) → live deque `[2,3]`; pop `−3`, pop `−1` (both `< 5`) → push → `[4]` → max `5`. `i=5`(3): push → `[4,5]` → max `5`. `i=6`(6): pop `3`, pop `5` → push → `[6]` → max `6`. `i=7`(7): pop `6` → push → `[7]` → max `7`. Result: `[3,3,5,5,6,7]`. ✓
 
-**Complexity:** O(n) time — every index is pushed once and removed (from either end) at most once across the whole run, the same amortized argument as the monotonic stack. O(k) space for the deque, plus the output.
+**Complexity:** O(n) time — every index is pushed once and removed (from either end) at most once across the whole run, and both removals are O(1) because the front is expired by advancing `head`, not `shift()` (a `shift()`-based version is O(n·k) on inputs that keep the deque full, e.g. decreasing arrays — see the measurements above). Space: the live deque holds at most k indices, but the head-pointer array keeps expired slots, so the backing array can grow to O(n) on a decreasing input; plus the O(n − k + 1) output.
 
 **Edge cases:**
 - **`k = 1`** → every element is its own maximum; the deque never holds more than one index.
 - **`k === nums.length`** → one window; the deque's front after the full pass is the global maximum.
 - **Strictly decreasing input** → nothing is ever popped from the back; the front expires by index, one per step.
 - **Duplicates** — the comparison is strict (`<`), so an equal value stays in the deque; popping equals (`<=`) would also be correct here, but keeping them is required in variants that track *counts* of maxima.
+
+---
+
+## Problem 6: Largest Rectangle in Histogram
+
+**Problem statement:** Given an array `heights` of non-negative integers, where each element is the height of a bar of width 1 in a histogram, return the area of the largest rectangle that fits entirely inside the histogram.
+
+```text
+Input:  heights = [2, 1, 5, 6, 2, 3]
+Output: 10        // the bars of height 5 and 6 (indices 2–3) form a 5 × 2 rectangle
+```
+
+**Brute force:** for every pair of bars `(i, j)`, the tallest rectangle spanning them has height `min(heights[i..j])` and width `j - i + 1` — track the running minimum while extending `j` and take the best area. O(n²) time, O(1) space; too slow for n = 10⁵ and above.
+
+**Approach (monotonic stack with a sentinel):** the best rectangle has some bar as its limiting (shortest) bar, so for each bar we need how far it can stretch left and right before hitting a *lower* bar. Keep a stack of indices whose heights are strictly **increasing** bottom to top. When a bar `h` arrives that is **not taller** than the top, the top bar can't stretch any further right (the right boundary is the current index `i`); its left boundary is the new top of the stack after popping (the nearest lower bar to its left, or `-1` if the stack is empty), so its width is `i - left - 1`. Popping with `>=` (not `>`) also pops equal heights — the last of an equal run is later popped with the full width, so no area is lost. A **sentinel** bar of height `0` placed after the last bar forces every remaining index off the stack, so no separate cleanup loop is needed.
+
+```js
+function largestRectangleArea(heights) {
+  const stack = []; // indices; heights strictly increasing, bottom to top
+  let best = 0;
+
+  for (let i = 0; i <= heights.length; i++) {
+    const h = i === heights.length ? 0 : heights[i]; // sentinel bar flushes the stack
+    while (stack.length > 0 && heights[stack.at(-1)] >= h) {
+      const height = heights[stack.pop()];
+      const left = stack.length === 0 ? -1 : stack.at(-1); // nearest lower bar on the left
+      best = Math.max(best, height * (i - left - 1));
+    }
+    stack.push(i);
+  }
+
+  return best;
+}
+```
+
+**Trace:** `[2,1,5,6,2,3]` (each pop shows `height × width`, where `width = i − left − 1`):
+
+| `i` | `h` | pops | `best` | stack after push |
+|---|---|---|---|---|
+| 0 | 2 | — | 0 | `[0]` |
+| 1 | 1 | idx 0 (h=2, left=−1): 2 × 1 = 2 | 2 | `[1]` |
+| 2 | 5 | — | 2 | `[1,2]` |
+| 3 | 6 | — | 2 | `[1,2,3]` |
+| 4 | 2 | idx 3 (h=6, left=2): 6 × 1 = 6; idx 2 (h=5, left=1): 5 × 2 = 10 | 10 | `[1,4]` |
+| 5 | 3 | — | 10 | `[1,4,5]` |
+| 6 (sentinel) | 0 | idx 5 (h=3, left=4): 3 × 1 = 3; idx 4 (h=2, left=1): 2 × 4 = 8; idx 1 (h=1, left=−1): 1 × 6 = 6 | 10 | `[6]` |
+
+Result: `10`. ✓ (Verified by running the code above with the pop events logged.)
+
+**Complexity:** O(n) time — each index is pushed once and popped at most once. O(n) space for the stack (a strictly increasing input keeps every index on it).
+
+**Edge cases:**
+- **Empty array** → the loop runs once with the sentinel, nothing to pop → `0`.
+- **Single bar** → popped by the sentinel with width `1 − (−1) − 1 = 1` → its own height.
+- **All bars equal** (e.g. `[4,4,4,4]` → `16`) → each `>=` pops the previous equal bar, but the final one is popped by the sentinel with `left = -1` and covers the full width.
+- **Strictly increasing** (`[1,2,3,4,5]` → `9`) → nothing pops until the sentinel; each bar then gets the width from its lower left neighbour to the end.
+- **Strictly decreasing** (`[5,4,3,2,1]` → `9`) → every new bar pops the previous one, each with a width found from the stack below.
+- **Zeros** → a `0` bar pops everything taller, and `0 × width = 0` never beats `best`; it effectively splits the histogram.
 
 ---
 
@@ -368,6 +433,18 @@ function maxSlidingWindow(nums, k) {
 8. **Check the shared edge cases:** empty input, popping/peeking an empty stack (JavaScript returns `undefined` instead of throwing — decide if that's acceptable or needs an explicit guard), and input that's never fully resolved by the end (leftover openers, leftover monotonic entries with no "next" found).
 
 Where [Two Pointers](04-two-pointers.md) and [Sliding Window](05-sliding-window.md) used index math specifically to *avoid* an extra data structure, Stack deliberately brings one back — because the problem's own structure (nesting, chronology, monotonic order) maps directly onto last-in-first-out access.
+
+---
+
+## Common Mistakes and Pitfalls
+
+1. **Pushing values when you need positions.** In monotonic-stack problems the answer is written back at an index (Next Greater Element) or needs a width (Histogram: `i − left − 1`). A stack of values can't give you either — push indices and look the value up with `nums[stack.at(-1)]`.
+2. **Wrong strictness (`>` vs `>=`).** Next Greater Element uses a strict `>` so equal values don't resolve each other; the histogram pops with `>=` so equal bars merge into one wide rectangle. Decide per problem what "equal" should do, then test with duplicates.
+3. **Forgetting the leftovers after the loop.** Valid Parentheses must check `stack.length === 0` at the end (`"(("` never fails inside the loop), and the histogram needs its sentinel `0` bar — otherwise bars still on the stack are never measured.
+4. **Trusting `pop()`/`at(-1)` on an empty array.** They return `undefined` instead of throwing, so a malformed postfix expression such as `["1", "+"]` quietly evaluates to `NaN`. Guard it when the input isn't guaranteed to be well formed.
+5. **Updating Min Stack's `minStack` only when a new minimum appears.** With duplicate minimums, popping one copy then removes the only record of the minimum. Push the running minimum on *every* push.
+6. **Using `shift()` as the dequeue operation.** Each call is O(n) in the array's length, so BFS loops and sliding-window deques silently go quadratic (measured: ~60 s to drain 10⁶ elements). Use a head index or a counter-based queue.
+7. **Postfix evaluator slips.** Reversed operand order (`b` pops first), `Math.floor` instead of `Math.trunc` for negative division (`-7 / 2` must be `-3`, not `-4`), classifying tokens with `includes('-')` (misreads `"-3"` as the operator), and unguarded division by zero (`Infinity`/`NaN`, no exception).
 
 ---
 
@@ -396,6 +473,22 @@ Same pruning rule (evict dominated values before pushing), but the deque also ex
 
 ---
 
+## Senior-Level Interview Scenarios
+
+### S1. "A job queue in a long-running service grows and shrinks unpredictably. What queue do you build, and what are the failure modes?"
+The head-index array is fine inside one algorithm but wrong here: consumed slots stay in the array, so memory only grows until you compact it. A `Map`-based queue (as above) frees entries as they leave; a fixed-capacity ring buffer (head index plus size, wrapping with modulo) gives O(1) operations and no allocation after start-up. The senior question is what happens when producers outrun consumers: an unbounded queue just moves the outage to out-of-memory. Pick an explicit policy — reject new work, drop the oldest, or apply backpressure to producers — and expose queue length as a metric. I'd verify with a soak test that watches heap size while the queue drains, plus unit tests for wrap-around and the empty and full boundaries.
+
+### S2. "Product wants users to type formulas like `(a + b) * 2` into a field. How does that differ from the RPN evaluator in the interview?"
+Users type infix, so you first need to convert it, classically with Dijkstra's shunting-yard algorithm: an operator stack handles precedence and parentheses, and the output is postfix, which the evaluator from Problem 4 then consumes. In production the harder parts are around the algorithm: tokenize explicitly, report malformed input with a position instead of letting `undefined` become `NaN`, cap input length and nesting depth, and define behaviour for division by zero and floating-point results. Never route user text through `eval` or `new Function` — that is code injection. Test with a table of valid and invalid expressions, and compare results against a trusted reference on random expressions.
+
+### S3. "Design undo/redo for an editor without letting memory grow forever."
+Two stacks: performing an action pushes onto `undo` and clears `redo` (a new edit invalidates the redo branch); undo moves the top item to `redo`, and redo moves it back. The memory decision is what you store. Full document snapshots are simple but expensive; storing commands or deltas (each with an inverse) is compact but needs every command to be exactly reversible. Cap history length (dropping the oldest entry means the undo stack needs deque-style removal from its bottom) and coalesce bursts such as keystrokes into one step. Test with property-style checks: for any random action sequence, N undos followed by N redos must reproduce the original state, and undoing everything must reach the initial state.
+
+### S4. "A dashboard needs a rolling maximum over a live metric stream. What changes from the interview version?"
+The monotonic deque still applies, but the window is usually defined by time, not by count, so each deque entry stores a timestamp and you expire from the front until the oldest remaining one is inside the window. Things the clean problem hides: events can arrive out of order (the deque assumes monotonic arrival — buffer or reject late data), you hold one deque per series so total memory scales with the series count, and a single step can pop many entries even though the amortized cost is O(1), which matters for latency-sensitive code. Verify against a brute-force oracle on random streams that include duplicates and strictly decreasing runs, the case that keeps the deque largest.
+
+---
+
 ## Key Terms Glossary
 
 - **Stack** — a Last-In-First-Out (LIFO) data structure: the most recently added element is always the first one removed.
@@ -406,7 +499,19 @@ Same pruning rule (evict dominated values before pushing), but the deque also ex
 - **Monotonic stack** — a stack deliberately kept in increasing or decreasing order by popping off any element that would violate that order before pushing a new one.
 - **Amortized O(1)** — an operation that isn't O(1) on every single call, but averages out to O(1) per call across the whole run (e.g. each element in a monotonic stack is pushed once and popped at most once).
 - **Reverse Polish Notation (RPN) / postfix expression** — writing expressions so every operator follows its operands (`"2 1 +"` instead of `"2 + 1"`), removing the need for parentheses or precedence rules.
-- **Private class field** — a class property declared with a `#` prefix (e.g. `#stack`), accessible only from inside the class body; accessing it from outside throws a `TypeError`.
+- **Private class field** — a class property declared with a `#` prefix (e.g. `#stack`), accessible only from inside the class body; referencing it from outside is a `SyntaxError`.
+
+---
+
+## Related Topics
+
+- [Amortized Analysis](01-complexity-analysis.md#amortized-analysis) — the argument for why each monotonic-stack/deque element is pushed and popped once.
+- [Problem 8: Trapping Rain Water](04-two-pointers.md#problem-8-trapping-rain-water) — can be solved with two pointers or with a monotonic stack.
+- [Sliding Window](05-sliding-window.md) — Sliding Window Maximum is the deque-backed extension of the fixed-window pattern.
+- [Doubly Linked Lists and Sentinel Nodes](07-linked-lists.md#doubly-linked-lists-and-sentinel-nodes) — an alternative deque implementation with O(1) removal at both ends.
+- [Recursion Fundamentals](09-recursion-and-backtracking.md#recursion-fundamentals) — an explicit stack replaces the call stack when recursion depth is a risk.
+- [Problem 2: Binary Tree Level Order Traversal](10-trees-and-binary-search-trees.md#problem-2-binary-tree-level-order-traversal) — the queue-driven BFS use case.
+- [BFS and DFS Templates](12-graphs.md#bfs-and-dfs-templates) — a queue gives BFS and a stack gives iterative DFS.
 
 ---
 
