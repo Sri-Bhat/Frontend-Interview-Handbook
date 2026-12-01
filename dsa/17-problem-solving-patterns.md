@@ -13,8 +13,10 @@
 7. [Famous Problems and Where They Live in This Handbook](#famous-problems-and-where-they-live-in-this-handbook)
 8. [Common Mistakes and Pitfalls](#common-mistakes-and-pitfalls)
 9. [Rapid-Fire Interview Q&A](#rapid-fire-interview-qa)
-10. [Key Terms Glossary](#key-terms-glossary)
-11. [Further Reading](#further-reading)
+10. [Senior-Level Interview Scenarios](#senior-level-interview-scenarios)
+11. [Key Terms Glossary](#key-terms-glossary)
+12. [Related Topics](#related-topics)
+13. [Further Reading](#further-reading)
 
 ---
 
@@ -60,6 +62,11 @@ The phrases below are near-deterministic tells. Train yourself to hear them.
 | "Appears once while everything else appears twice" | XOR | [Bit Manipulation and Math](15-bit-manipulation-and-math.md) |
 | "In-place with O(1) extra space" on an array | Two pointers / cyclic swaps / bit tricks | [Two Pointers](04-two-pointers.md), [15](15-bit-manipulation-and-math.md) |
 | "Range query **plus updates**" | Fenwick / segment tree | [Tries and Advanced Structures](16-tries-and-advanced-structures.md) |
+| "Grid / matrix": traverse, rotate, flood-fill, shortest path | Index arithmetic with boundary pointers; BFS/DFS with a `directions` array | [Arrays and Strings](02-arrays-and-strings.md), [Graphs](12-graphs.md) |
+| "Smallest window containing…" / "at most K distinct" | Variable sliding window + frequency map | [Sliding Window](05-sliding-window.md) |
+| "Place items so none conflict" (N-Queens, Sudoku) | Backtracking with constraint sets | [Recursion and Backtracking](09-recursion-and-backtracking.md) |
+| "Choose a subset hitting a target sum / partition" | 0/1 knapsack DP | [Dynamic Programming](14-dynamic-programming.md) |
+| "Min edits / transform one string into another" | 2D DP (edit distance) | [Dynamic Programming](14-dynamic-programming.md) |
 
 Two caveats: signals **stack** (a "longest substring" over a "stream" is still sliding window, maybe with a tweak), and interviewers sometimes disguise them — "contiguous" might appear as "consecutive days". Translate to the canonical phrase before matching.
 
@@ -67,7 +74,7 @@ Two caveats: signals **stack** (a "longest substring" over a "stream" is still s
 
 ## Constraints → Complexity Table
 
-The constraints block is the interviewer telling you the intended complexity. A typical machine does on the order of 10⁷–10⁸ simple operations per 100 ms — budget from there. Full derivations in [Complexity Analysis](01-complexity-analysis.md).
+The constraints block is the interviewer telling you the intended complexity. A common rule of thumb is roughly 10⁸ simple operations per second in a modern JS engine (an order-of-magnitude budget, not a guarantee) — budget from there. Full derivations in [Complexity Analysis](01-complexity-analysis.md).
 
 | Constraint on n | Target complexity | Typical patterns |
 |---|---|---|
@@ -170,6 +177,22 @@ When an interviewer asks for something JS lacks, **say so explicitly**: "Java's 
 | Jump Game | [Greedy and Intervals](13-greedy-and-intervals.md) |
 | Single Number | [Bit Manipulation and Math](15-bit-manipulation-and-math.md) |
 | Implement Trie | [Tries and Advanced Structures](16-tries-and-advanced-structures.md) |
+| Group Anagrams, Longest Consecutive Sequence | [Hashing](03-hashing.md) |
+| Subarray Sum Equals K, Valid Anagram | [Arrays and Strings](02-arrays-and-strings.md) |
+| Spiral Matrix, Rotate Image, Set Matrix Zeroes | [Arrays and Strings](02-arrays-and-strings.md) |
+| Sort Colors, Trapping Rain Water | [Two Pointers](04-two-pointers.md) |
+| Minimum Window Substring, At Most K Distinct | [Sliding Window](05-sliding-window.md) |
+| Find Peak Element, Sqrt(x), Koko Eating Bananas | [Sorting and Searching](06-sorting-and-searching.md) |
+| Remove Nth Node From End, Linked List Cycle II, Merge Two Sorted Lists | [Linked Lists](07-linked-lists.md) |
+| Sliding Window Maximum, Largest Rectangle in Histogram, Min Stack | [Stacks and Queues](08-stacks-and-queues.md) |
+| Subsets, Permutations, N-Queens, Palindrome Partitioning | [Recursion and Backtracking](09-recursion-and-backtracking.md) |
+| Construct Tree from Preorder + Inorder, Kth Smallest in BST, Max Path Sum, Serialize/Deserialize | [Trees and BSTs](10-trees-and-binary-search-trees.md) |
+| Merge K Sorted Lists, Find Median from Data Stream, Reorganize String | [Heaps](11-heaps-and-priority-queues.md) |
+| Clone Graph, Pacific Atlantic Water Flow, Word Ladder, Network Delay Time, Rotting Oranges | [Graphs](12-graphs.md) |
+| Non-overlapping Intervals, Insert Interval, Jump Game II, Gas Station | [Greedy and Intervals](13-greedy-and-intervals.md) |
+| House Robber, Unique Paths, Partition Equal Subset Sum, Edit Distance | [Dynamic Programming](14-dynamic-programming.md) |
+| Counting Bits, Pow(x, n), Count Primes | [Bit Manipulation and Math](15-bit-manipulation-and-math.md) |
+| Design Add and Search Words, Word Search II, Range Sum Query — Mutable | [Tries and Advanced Structures](16-tries-and-advanced-structures.md) |
 
 ---
 
@@ -214,6 +237,25 @@ A: Trace one real example through the code as written, then volunteer edge cases
 
 ---
 
+## Senior-Level Interview Scenarios
+
+### S1. "You've been solving this for ten minutes and nothing fits. What do you do?"
+Stop coding and re-read the constraints and the output shape — most dead ends come from matching on the container ("it's an array") instead of the query ("longest contiguous run such that…"). Say the dead end out loud ("sliding window fails because the predicate isn't monotonic with negatives"), then fall back to the brute force you *can* state and ask what it recomputes. A candidate who narrates a pivot looks more senior than one who silently thrashes, and an interviewer will usually offer a nudge once they can see your reasoning.
+
+### S2. "The interviewer says your O(n log n) solution is fine — should you still optimize?"
+Ask what the constraints and the real workload are before spending time. If n ≤ ~10⁵ and the call happens once, O(n log n) is the right engineering answer; a more complicated O(n) version may buy readability debt for nothing. Mention the available improvement (for example, counting sort or bucket sort when the key range is small), state the trade-off, and offer to implement it if the interviewer wants it. Knowing *when not to* optimize is a senior signal; refusing to discuss the optimization is not.
+
+### S3. "This problem has no off-the-shelf structure in JavaScript — how do you proceed?"
+Name the gap first (no built-in heap, sorted map, or deque), then choose the cheapest workaround that meets the operation mix: a sorted array plus binary search when writes are rare, a hand-rolled heap when only the min or max is needed, an index-pointer queue instead of `shift()`. Say what you'd use in a language that has the structure (a TreeMap, say), so the interviewer sees you understand the abstraction rather than a particular library.
+
+### S4. "How do you convince yourself a solution is correct without running it?"
+Prove the invariant, then hand-trace a small example. For a sliding window: what is true about the window after each step? For greedy: what is the exchange argument? For DP: what does `dp[i]` mean, and which earlier cells does it depend on? Then pick adversarial inputs — empty, single element, all duplicates, negatives, the maximum size — and run them through the code you actually typed. If a brute force is easy to write, say you would compare against it on random small inputs; that is how these chapters' implementations were checked.
+
+### S5. "A teammate's solution passes the examples but you suspect it's wrong. How do you review it?"
+Look for the failure classes this handbook keeps hitting: unstated assumptions about sortedness or uniqueness, off-by-one at loop bounds, mutation of a shared input, state that isn't restored after backtracking, recursion with no depth guard, and numeric limits (2⁵³ for integers, signed 32-bit for bitwise operators). Then find a counter-example by construction, or write a quick differential test against a brute force — a concrete failing input ends the debate faster than an opinion.
+
+---
+
 ## Key Terms Glossary
 
 - **Signal** — a phrase in the problem statement that reliably indicates a pattern ("contiguous", "top K", "prerequisites").
@@ -225,6 +267,16 @@ A: Trace one real example through the code as written, then volunteer edge cases
 - **Monotonic stack/deque** — a stack or deque kept sorted to answer next-greater/window-extremum queries in amortized O(1).
 - **Trade-off fluency** — the ability to articulate time-vs-space and simplicity-vs-speed choices, graded heavily at senior level.
 - **Dry run / trace** — executing your written code by hand on a small input to verify every variable.
+
+---
+
+## Related Topics
+
+- [Complexity Analysis](01-complexity-analysis.md) — the full derivation behind the constraints → complexity table.
+- [Arrays and Strings](02-arrays-and-strings.md), [Hashing](03-hashing.md), [Two Pointers](04-two-pointers.md), [Sliding Window](05-sliding-window.md) — the first pattern families to recognize.
+- [Dynamic Programming](14-dynamic-programming.md) and [Greedy and Intervals](13-greedy-and-intervals.md) — the optimization families where choosing the wrong paradigm costs the most time.
+- [DSA Recall Map](19-dsa-recall-map.md) — the one-page revision version of this chapter's tables.
+- [Frontend Coding Utilities](18-frontend-coding-utilities.md) — the frontend-specific coding round that these patterns do not cover.
 
 ---
 
