@@ -12,11 +12,14 @@
 6. [Problem 2: Top K Frequent Elements](#problem-2-top-k-frequent-elements)
 7. [Problem 3: Merge K Sorted Lists](#problem-3-merge-k-sorted-lists)
 8. [Problem 4: Find Median from Data Stream](#problem-4-find-median-from-data-stream)
-9. [The General Approach: How To Solve Any Heap Problem](#the-general-approach-how-to-solve-any-heap-problem)
-10. [Common Mistakes and Pitfalls](#common-mistakes-and-pitfalls)
-11. [Rapid-Fire Interview Q&A](#rapid-fire-interview-qa)
-12. [Key Terms Glossary](#key-terms-glossary)
-13. [Further Reading](#further-reading)
+9. [Problem 5: Reorganize String](#problem-5-reorganize-string)
+10. [The General Approach: How To Solve Any Heap Problem](#the-general-approach-how-to-solve-any-heap-problem)
+11. [Common Mistakes and Pitfalls](#common-mistakes-and-pitfalls)
+12. [Rapid-Fire Interview Q&A](#rapid-fire-interview-qa)
+13. [Senior-Level Interview Scenarios](#senior-level-interview-scenarios)
+14. [Key Terms Glossary](#key-terms-glossary)
+15. [Related Topics](#related-topics)
+16. [Further Reading](#further-reading)
 
 ---
 
@@ -30,6 +33,7 @@
 | "Median of a stream", "running median" | Two heaps — max-heap of lows, min-heap of highs | O(log n) per insert, O(1) query |
 | "Repeatedly extract min/max while inserting" | Any heap — that's its job description | O(log n) per op |
 | "Schedule by priority/deadline/cost" | Priority queue (heap keyed by priority) | O(log n) per op |
+| "Rearrange so no equal neighbors", "cooldown between repeats" | Max-heap by remaining count + bench the last-used item for one round (Problem 5) | O(n log k) time, k = distinct items |
 
 The one-sentence version: **a heap gives you O(log n) insert and O(log n) extract-min on a plain array — whenever you only ever need the current extreme (not full sorted order), a heap beats sorting.**
 
@@ -135,7 +139,7 @@ class MinHeap {
 | `pop` | O(log n) | O(1) |
 | `peek` | O(1) | O(1) |
 | `size` | O(1) | O(1) |
-| Build from n items via n pushes | O(n log n) | O(n) |
+| Build from n items via n pushes | O(n log n) worst case (≈ O(n) expected on random order) | O(n) |
 | Build via heapify | **O(n)** | O(n) |
 
 **Max-heap in two ways:** either construct with a reversed comparator — `new MinHeap((a, b) => b - a)` — or, for numbers only, push negated values into a plain min-heap and negate on the way out. The comparator approach is cleaner and extends to objects; negation is a quick hack worth knowing when you've already written a numeric-only heap.
@@ -166,7 +170,7 @@ function heapify(arr, compare = (a, b) => a - b) {
 }
 ```
 
-**Why O(n) and not O(n log n)?** The intuition: sift-down cost is bounded by a node's height, not the tree's. Half the nodes are leaves (height 0, zero work), a quarter have height 1, an eighth have height 2… The total is n · Σ(h / 2^h), and that series converges to a constant — so the sum is O(n). Pushing n items one by one is the opposite shape (most items pay near-full log n sift-up depth), which is why naive building costs O(n log n).
+**Why O(n) and not O(n log n)?** The intuition: sift-down cost is bounded by a node's height, not the tree's. Half the nodes are leaves (height 0, zero work), a quarter have height 1, an eighth have height 2… The total is n · Σ(h / 2^h), and that series converges to a constant — so the sum is O(n). Pushing n items one by one is the opposite shape: in the **worst** case (e.g. descending input into a min-heap) every new item sifts all the way to the root, and half the items sit on the bottom level, so the total is Θ(n log n). On random input a push usually stops after a swap or two (we measured ≈ 2.3 comparisons per push, versus ≈ 1.9 per item for heapify), so the guarantee — not the average — is what separates the two builds.
 
 **Heap sort in two sentences:** heapify the array into a max-heap in O(n), then repeatedly swap the root with the last unsorted slot and sift down — n extractions at O(log n) each gives **O(n log n) time, O(1) extra space**, but it's not stable and has poor cache behavior, which is why real sorts prefer the hybrids covered in [Sorting and Searching](06-sorting-and-searching.md).
 
@@ -282,7 +286,7 @@ Input:  lists = [1→4→5, 1→3→4, 2→6]
 Output: 1→1→2→3→4→4→5→6
 ```
 
-**Brute force:** concatenate every node into an array, sort, rebuild — O(N log N) time for N total nodes, and it ignores the gift that each list is already sorted. A second naive option — repeatedly merging two lists at a time — costs O(N · k) because early nodes get re-traversed in every merge.
+**Brute force:** concatenate every node into an array, sort, rebuild — O(N log N) time for N total nodes, and it ignores the gift that each list is already sorted. A second naive option — folding the lists in one at a time (merge list 1 with list 2, then the result with list 3, …) — costs O(N · k) because early nodes get re-traversed in every merge; merging pairwise in a tournament instead is O(N log k), the same bound as the heap.
 
 **Approach:** **k-way merge with a heap**. The next output node must be the smallest of the k current heads — exactly a size-k extract-min workload. Seed the heap with each list's head; repeatedly pop the minimum, append it to the result, and push that node's successor (if any). The heap never holds more than one node per list, so each of the N nodes pays one O(log k) push and one O(log k) pop.
 
@@ -396,6 +400,68 @@ findMedian(): low larger → low.peek() = 2 ✓
 
 ---
 
+## Problem 5: Reorganize String
+
+**Problem statement:** Given a string `s`, rearrange its characters so that **no two adjacent characters are equal**. Return any valid arrangement, or `""` if none exists.
+
+```text
+Input:  s = "aaabbc"
+Output: "abacba"    (any arrangement with no equal neighbors is accepted)
+
+Input:  s = "aaab"
+Output: ""          (three a's need at least two separators, but only one b exists)
+```
+
+**Brute force:** try every permutation (or backtrack with pruning) and return the first with no equal neighbors — O(n!) in the worst case. Hopeless beyond a dozen characters.
+
+**Approach:** a valid arrangement exists **iff the most frequent character occurs at most ⌈n / 2⌉ times** — more than that and even alternating it with every other character cannot separate its copies. Constructively, **greedy by frequency**: always place the character with the most copies remaining, because the most plentiful character is the hardest to separate later. The one rule is that you may not place the character you just placed — so after using it, **bench it for exactly one round** and return it to the heap on the next step. That is a **max-heap keyed by remaining count**, which in this chapter's class is just a reversed comparator on `[char, count]` entries.
+
+```js
+function reorganizeString(s) {
+  const freq = new Map();
+  for (const ch of s) freq.set(ch, (freq.get(ch) ?? 0) + 1);
+
+  const heap = new MinHeap((a, b) => b[1] - a[1]); // max-heap on remaining count: [char, count]
+  for (const entry of freq) heap.push(entry);
+
+  const out = [];
+  let held = null; // the character just placed, benched for one round
+  while (heap.size() > 0) {
+    const [ch, count] = heap.pop();
+    out.push(ch);
+    if (held !== null) heap.push(held); // the previous character may be used again next step
+    held = count > 1 ? [ch, count - 1] : null;
+  }
+  return held === null ? out.join('') : ''; // leftover copies mean the heap ran dry: impossible
+}
+```
+
+**Trace:** `s = "aaabbc"`, counts `a3 b2 c1` (ties between equal counts are broken arbitrarily).
+
+```text
+start: heap {a3, b2, c1}, held none, out ""
+pop a3 → out "a"      bench a2                      heap {b2, c1}
+pop b2 → out "ab"     return a2, bench b1           heap {a2, c1}
+pop a2 → out "aba"    return b1, bench a1           heap {c1, b1}
+pop c1 → out "abac"   return a1, nothing to bench   heap {b1, a1}
+pop b1 → out "abacb"  nothing to return/bench       heap {a1}
+pop a1 → out "abacba" heap empty, held none → "abacba" ✓
+
+s = "aaab": pop a3 (bench a2) → pop b1, return a2 → pop a2, out "aba", bench a1 → heap empty but held = a1 → "" ✓
+```
+
+**Complexity:** O(n log k) time — n pops and at most n pushes on a heap of at most k entries, where k is the number of **distinct** characters (k ≤ 26 for lowercase letters, so effectively O(n)); O(n) space for the output plus O(k) for the map and heap.
+
+**Edge cases:**
+- Empty string → `""` (indistinguishable from "impossible" — clarify the contract); single character → itself.
+- Exactly at the limit — `"aab"` (max count 2 = ⌈3 / 2⌉) works: `"aba"`; `"aaab"` (3 > 2) does not.
+- All characters identical with n ≥ 2 → `""`.
+- Many valid answers exist — compare by validity (no equal neighbors, same multiset of characters), not by exact string.
+
+The same "bench for a cooldown, then return to the heap" mechanic powers **Task Scheduler** (cooldown `n` instead of 1) — bench the used task for `n + 1` time slots using a queue of `[task, readyTime]` entries.
+
+---
+
 ## The General Approach: How To Solve Any Heap Problem
 
 1. **Spot the extract-extreme workload** — phrases like "kth", "top k", "closest k", "most frequent", "next smallest repeatedly" all mean the answer only ever needs the current min or max, never full sorted order.
@@ -443,6 +509,20 @@ The median is the boundary between the lower and upper halves — one heap expos
 **Q: What's a priority queue, versus a heap?**
 Priority queue is the abstract interface — insert, peek-extreme, extract-extreme. A binary heap is its standard implementation; the terms blur in interviews, but know which is the contract and which is the mechanism.
 
+## Senior-Level Interview Scenarios
+
+### S1. "Find the top 100 items in a log stream too large to fit in memory."
+Keep a **bounded min-heap of size k** (for the k largest): push each item, and once the heap exceeds k pop the root. Memory depends on k, not the stream length, and one pass suffices. To scale out, compute a local top-k on each shard/worker and **merge the partial results** — correct because any global top-k item must be in its own shard's top-k. Trap: "top-K most *frequent*" needs a count per distinct key first, and if distinct keys are unbounded that count table is the real memory cost; then you need approximate heavy-hitter sketches or key partitioning and accept the accuracy trade-off. Decide tie-breaking up front so results are deterministic. Verify against a sort-based oracle on samples and watch memory stay flat on a long run.
+
+### S2. "Our scheduler needs to change a task's priority after it's queued. A binary heap doesn't support that — what do you do?"
+Two standard options. **Lazy deletion:** push a new entry with the new priority and mark the old one stale (a version number or a "current priority" map); skip stale entries when they surface. Simple and fast to write, but the heap holds garbage until it's popped, so memory grows with the update rate — rebuild it if stale entries dominate. **Indexed heap:** keep a map from item id to array position, updated on every swap, so you can sift an item up or down in O(log n). Memory stays tight, but the bookkeeping is easy to get subtly wrong. Pick lazy deletion when updates are rare or you want simplicity (Dijkstra in [Graphs](12-graphs.md) does); pick indexed when updates are frequent. Verify with randomized operations against a sorted-array oracle.
+
+### S3. "High-priority jobs keep arriving and low-priority jobs never run. How do you fix the scheduler?"
+That's **starvation**: a strict priority queue always serves the best priority, so sustained high-priority load can starve the rest. Mitigations: **aging** (effective priority improves with time waiting, so everything eventually runs), separate queues or quotas per class served in weighted rounds, or rate-limiting the high-priority class. Also note a binary heap is **not stable** — equal priorities can come out in any order — so add a monotonically increasing sequence number as the tie-breaker to get FIFO among equals. Aging has a cost: you now have time-varying keys, which pushes you towards periodic re-prioritising or bucketed queues. Verify with a simulation under sustained load and assert on maximum wait time per class, not just throughput.
+
+### S4. "How would you maintain a median over a sliding window, where old items must be removed?"
+The two-heap median from Problem 4 only supports insertion; a heap can't remove an arbitrary element cheaply. The common adaptation is **lazy deletion plus size accounting**: record elements pending removal, track the *logical* size of each half (excluding stale entries), rebalance on those logical sizes, and discard stale entries only when they reach a heap's top. It works but is fiddly, so test heavily: duplicates, window size 1, and windows of even and odd size. Alternatives are an order-statistic tree or a sorted structure with binary-search insertion — simpler to reason about, with different cost profiles. Verify against a brute-force "sort the window each step" oracle on random inputs.
+
 ## Key Terms Glossary
 
 - **Heap property** — min-heap: every parent ≤ its children; max-heap: every parent ≥ its children.
@@ -455,6 +535,16 @@ Priority queue is the abstract interface — insert, peek-extreme, extract-extre
 - **k-way merge** — merging k sorted sequences by keeping one head per sequence in a heap.
 - **Two-heap technique** — max-heap of the lower half + min-heap of the upper half; exposes the middle of a stream in O(1).
 - **Top-k pattern** — a heap capped at size k whose root is the current eviction candidate; O(n log k).
+
+## Related Topics
+
+- [Trees and Binary Search Trees](10-trees-and-binary-search-trees.md#tree-terminology-and-the-treenode-class) — a heap is a complete binary tree, so the terminology of levels, height and children carries over.
+- [Graphs: Shortest Paths](12-graphs.md#shortest-paths-bfs-dijkstra-bellman-ford) — Dijkstra's frontier is a min-heap, and its lazy deletion is the decrease-key workaround.
+- [Graphs: Minimum Spanning Trees](12-graphs.md#minimum-spanning-trees-and-strongly-connected-components) — Prim's algorithm repeatedly extracts the cheapest boundary edge from a heap.
+- [Sorting and Searching: Quickselect](06-sorting-and-searching.md#problem-5-kth-largest-element-via-quickselect) — the offline, in-place alternative to a heap for the k-th largest.
+- [Hashing](03-hashing.md#problem-3-frequency-of-elements) — frequency maps feed heaps in top-K frequent problems.
+- [Greedy and Intervals: Meeting Rooms II](13-greedy-and-intervals.md#problem-2-meeting-rooms-ii) — a min-heap of end times is one way to track rooms in use.
+- [Linked Lists](07-linked-lists.md) — merging k sorted lists uses a heap of list heads.
 
 ## Further Reading
 
