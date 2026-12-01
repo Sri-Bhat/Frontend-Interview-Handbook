@@ -1,6 +1,6 @@
 # Dynamic Programming
 
-> Dynamic programming is **recursion plus memory**: solve each subproblem once, store the answer, and reuse it — turning exponential recursion trees into linear or polynomial work. Interviewers love DP because it tests whether you can *define a state* precisely, not whether you've memorized solutions. This chapter builds a repeatable 5-step recipe, shows memoization and tabulation side by side, maps the major DP families, and works seven canonical problems in full. DP is the fallback when [Greedy](13-greedy-and-intervals.md) breaks (coin change is the classic case), the simplest DP of all — Kadane's algorithm — lives in [Arrays and Strings](02-arrays-and-strings.md), and the O(n log n) LIS upgrade leans on binary search from [Sorting and Searching](06-sorting-and-searching.md).
+> Dynamic programming is **recursion plus memory**: solve each subproblem once, store the answer, and reuse it — turning exponential recursion trees into linear or polynomial work. Interviewers love DP because it tests whether you can *define a state* precisely, not whether you've memorized solutions. This chapter builds a repeatable 5-step recipe, shows memoization and tabulation side by side, maps the major DP families, and works nine canonical problems in full. DP is the fallback when [Greedy](13-greedy-and-intervals.md) breaks (coin change is the classic case), the simplest DP of all — Kadane's algorithm — lives in [Arrays and Strings](02-arrays-and-strings.md), and the O(n log n) LIS upgrade leans on binary search from [Sorting and Searching](06-sorting-and-searching.md).
 
 ## Table of Contents
 
@@ -16,11 +16,15 @@
 10. [Problem 5: Longest Common Subsequence](#problem-5-longest-common-subsequence)
 11. [Problem 6: Word Break](#problem-6-word-break)
 12. [Problem 7: Unique Paths](#problem-7-unique-paths)
-13. [The General Approach: How To Solve Any DP Problem](#the-general-approach-how-to-solve-any-dp-problem)
-14. [Common Mistakes and Pitfalls](#common-mistakes-and-pitfalls)
-15. [Rapid-Fire Interview Q&A](#rapid-fire-interview-qa)
-16. [Key Terms Glossary](#key-terms-glossary)
-17. [Further Reading](#further-reading)
+13. [Problem 8: Partition Equal Subset Sum](#problem-8-partition-equal-subset-sum)
+14. [Problem 9: Edit Distance](#problem-9-edit-distance)
+15. [The General Approach: How To Solve Any DP Problem](#the-general-approach-how-to-solve-any-dp-problem)
+16. [Common Mistakes and Pitfalls](#common-mistakes-and-pitfalls)
+17. [Rapid-Fire Interview Q&A](#rapid-fire-interview-qa)
+18. [Senior-Level Interview Scenarios](#senior-level-interview-scenarios)
+19. [Key Terms Glossary](#key-terms-glossary)
+20. [Related Topics](#related-topics)
+21. [Further Reading](#further-reading)
 
 ---
 
@@ -30,10 +34,10 @@
 |---|---|---|
 | "Number of ways to..." / "count paths" | 1D or grid DP, sum of subproblem counts | O(n) / O(m·n) |
 | "Minimum/maximum cost, coins, steps" | DP with min/max over choices | O(n·choices) |
-| "Can you partition / segment / form X?" | Boolean DP over prefixes | O(n²) typical |
+| "Can you partition / segment / form X?" | Boolean DP over prefixes (Word Break) or over reachable sums (Partition Equal Subset Sum) | O(n²) typical; O(n·target) for subset sum |
 | "Longest subsequence / common subsequence" | 1D or 2D subsequence DP | O(n²) or O(m·n) |
 | "Rob/skip adjacent", "take or leave each item" | Take/skip DP (knapsack family) | O(n) / O(n·W) |
-| "Edit one string into another" | 2D string DP | O(m·n) |
+| "Edit one string into another" | 2D string DP (Edit Distance) | O(m·n) |
 | Greedy counterexample found | Fall back to DP | problem-dependent |
 
 The one-sentence version: **DP applies when a problem has overlapping subproblems and optimal substructure — define the state, write the recurrence, nail the base cases, pick an evaluation order, then optimize space.**
@@ -93,7 +97,7 @@ function climbTab(n) {
 | Structure | Recursion + cache | Explicit loop + table |
 | Computes | Only subproblems actually needed | Every subproblem in range |
 | Deriving it | Easier — mirrors the recurrence directly | Needs correct evaluation order |
-| JS hazard | **Stack overflow** for large n (~10⁴+ frames) | None — iterative |
+| JS hazard | **Stack overflow** for large n (~10⁴ frames; ≈8,000 for these functions in Node 24) | None — iterative |
 | Space optimization | Hard | Easy — keep only recent rows |
 
 Interview strategy: **derive the recurrence as memoized recursion (it's the natural way to think), then convert to tabulation if n is large or the interviewer asks for space optimization.**
@@ -118,10 +122,10 @@ Every DP problem in this chapter follows the same skeleton:
 |---|---|---|
 | **1D DP** | State is a single index/amount; answer at `dp[n]` | Climbing Stairs, House Robber |
 | **2D / grid DP** | State is a cell; transitions from neighbors | Unique Paths |
-| **Knapsack — 0/1** | Each item used at most once; iterate amounts *downward* (or add an item dimension) | House Robber is a disguised 0/1 take/skip |
+| **Knapsack — 0/1** | Each item used at most once; iterate amounts *downward* (or add an item dimension) | House Robber is a disguised 0/1 take/skip; Partition Equal Subset Sum is the textbook 1D 0/1 knapsack |
 | **Knapsack — unbounded** | Items reusable; iterate amounts upward | Coin Change |
 | **Subsequence DP** | State over prefixes, elements kept or dropped | LIS, LCS |
-| **String DP** | 2D over prefixes of two strings, or 1D over one string's prefixes | Word Break (edit distance is the same 2D shape as LCS with substitute/insert/delete transitions) |
+| **String DP** | 2D over prefixes of two strings, or 1D over one string's prefixes | Word Break (1D over prefixes); Edit Distance (2D, same shape as LCS with substitute/insert/delete transitions) |
 | **Interval DP** | State is a range `[i, j]`, solved shortest-range first | concept only — below |
 | **Tree DP** | State per node computed from children via post-order DFS | concept only — below |
 
@@ -133,7 +137,7 @@ Every DP problem in this chapter follows the same skeleton:
 
 ## JavaScript Notes for DP
 
-- **Recursion depth limits favor tabulation.** JS engines cap call stacks around ~10⁴ frames and there's no reliable tail-call optimization — memoized recursion on `n = 10⁵` throws `RangeError: Maximum call stack size exceeded`. For large n, tabulate.
+- **Recursion depth limits favor tabulation.** JS engines cap call stacks around ~10⁴ frames (about 8,000 for the memoized climbing-stairs functions in Node 24; the exact limit depends on engine and frame size) and there's no reliable tail-call optimization — memoized recursion on `n = 10⁵` throws `RangeError: Maximum call stack size exceeded`. For large n, tabulate.
 - **Table initialization:** `Array.from({ length: rows }, () => new Array(cols).fill(0))` builds a 2D table safely. The classic bug is `new Array(rows).fill(new Array(cols))` — every row is the **same array object**, and writing one cell writes the whole column.
 - **Memo keys for multi-argument states:** a `Map` keyed by a composite string — `memo.set(`${i},${j}`, value)` — is the idiomatic cache for `(i, j)` states. Plain objects coerce keys to strings anyway; `Map` makes it explicit and iterates faster for big caches.
 - **`Infinity` is a clean "impossible" sentinel** — it survives `Math.min` arithmetic (`Infinity + 1 === Infinity`), so unreachable states never masquerade as answers.
@@ -204,7 +208,7 @@ Answer: **8** ✓ (matches dp table `[_, 1, 2, 3, 5, 8]`)
 
 **Edge cases:**
 - `n = 1` → 1, `n = 2` → 2 — the base cases, hit before any loop.
-- Large n (~80+) exceeds `Number.MAX_SAFE_INTEGER` — mention BigInt if asked.
+- Large n (≥ 78) exceeds `Number.MAX_SAFE_INTEGER` — mention BigInt if asked.
 - Large n with memoization risks stack overflow — the tabulated/O(1) versions don't.
 
 ---
@@ -453,7 +457,7 @@ Diagonal +1 fires at (a,a), (c,c), (e,e); everything else is a max of up/left. A
 - No common characters, e.g. `"abc"` vs `"xyz"` → 0.
 - To recover the actual subsequence (not just length), keep the full table and backtrack from `dp[m][n]` — rolling rows forfeit this.
 
-(Edit distance is the same 2D prefix table with three transitions — substitute `dp[i−1][j−1]`, delete `dp[i−1][j]`, insert `dp[i][j−1]`, each +1 on mismatch — worth mentioning as a follow-up.)
+(Edit distance is the same 2D prefix table with three transitions — replace `dp[i−1][j−1]` (+1 only on mismatch), delete `dp[i−1][j]` (+1), insert `dp[i][j−1]` (+1) — worked in full as [Problem 9](#problem-9-edit-distance).)
 
 ---
 
@@ -507,7 +511,7 @@ function wordBreak(s, wordDict) {
 - `s` fully consumed by one dictionary word → true via `j = 0` directly.
 - Reused words: `"aaaa"` with `["a"]` → true; the recurrence naturally allows repetition.
 - Breakable pieces that don't tile the *whole* string — `"cars"` with `["car","ca","rs"]` → true via "ca"+"rs", but `"carz"` → false; only `dp[n]` matters, not intermediate trues.
-- Empty dictionary → `Math.max(...[])` is `-Infinity`; guard with an early `if (wordDict.length === 0) return false;` if the input allows it.
+- Empty dictionary → `Math.max(...[])` is `-Infinity`, which makes the inner loop start at `Infinity` and never run, so the function returns `false` for any non-empty `s` without a guard. Note that spreading a very large dictionary into `Math.max(...)` can itself throw `RangeError` (≈200k words in Node 24) — use `reduce` in that case.
 
 ---
 
@@ -567,6 +571,174 @@ Spot-check: `dp[2][2] = dp[1][2] + dp[2][1] = 3 + 3 = 6` ✓. For m=3, n=7 the b
 
 ---
 
+## Problem 8: Partition Equal Subset Sum
+
+**Problem statement:** Given an array of **positive** integers `nums`, return `true` if it can be split into two subsets with **equal sums**.
+
+```text
+Input:  nums = [1,5,11,5]
+Output: true
+Explanation: [1,5,5] and [11] both sum to 11.
+
+Input:  nums = [1,2,3,5]
+Output: false         (total 11 is odd — no equal split exists)
+```
+
+**Brute force:** Try all 2ⁿ ways to assign each number to a side and check whether some subset sums to half the total — O(2ⁿ · n).
+
+**Approach:** If the total is odd the answer is immediately `false`. Otherwise the question becomes: *is there a subset that sums to `target = total / 2`?* (The rest then sums to `target` too.) That is **0/1 knapsack** in boolean form. **State:** `dp[s]` = can some subset of the numbers seen so far sum to exactly `s`. **Recurrence:** for each new number `num`, `dp[s] = dp[s] OR dp[s − num]` — either skip `num`, or take it on top of a subset summing to `s − num`. **Base case:** `dp[0] = true` (the empty subset). Because row *k* of the conceptual 2D table (`items 0..k` × `sums`) only reads row *k − 1*, one 1D array suffices — **provided you iterate `s` downward**, so `dp[s − num]` is still the value from *before* `num` was considered.
+
+```js
+function canPartition(nums) {
+  const total = nums.reduce((a, b) => a + b, 0);
+  if (total % 2 !== 0) return false;
+  const target = total / 2;
+
+  const dp = new Array(target + 1).fill(false);
+  dp[0] = true;
+  for (const num of nums) {
+    for (let s = target; s >= num; s--) { // DOWNWARD: each num is used at most once
+      if (dp[s - num]) dp[s] = true;
+    }
+  }
+  return dp[target];
+}
+```
+
+**What goes wrong with forward iteration.** Flip the inner loop to ascend and `dp[s − num]` may already include `num` itself from this very pass — the same number gets used again and again. The array silently turns into an **unbounded** knapsack (the Coin Change loop direction):
+
+```js
+function canPartitionForward(nums) { // WRONG — for demonstration only
+  const total = nums.reduce((a, b) => a + b, 0);
+  if (total % 2 !== 0) return false;
+  const target = total / 2;
+
+  const dp = new Array(target + 1).fill(false);
+  dp[0] = true;
+  for (const num of nums) {
+    for (let s = num; s <= target; s++) { // UPWARD: num can be reused
+      if (dp[s - num]) dp[s] = true;
+    }
+  }
+  return dp[target];
+}
+```
+
+For `nums = [2,6]` the total is 8, so `target = 4`. The correct answer is `false` (the only splits are `{2}|{6}` and `{}|{2,6}`), but the forward loop sets `dp[2] = true` and then, still in the same pass, `dp[4] = dp[2]` — using the single `2` twice — and returns `true`.
+
+**Trace:** `nums = [1,5,11,5]`, total 22, `target = 11`. Reachable sums (`dp[s] = true`) after each number, downward loop:
+
+| After number | Sums with `dp[s] = true` |
+|---|---|
+| (init) | {0} |
+| 1 | {0, 1} |
+| 5 | {0, 1, 5, 6} |
+| 11 | {0, 1, 5, 6, 11} |
+| 5 | {0, 1, 5, 6, 10, 11} |
+
+`dp[11]` = **true** ✓ (`11` alone, or `1 + 5 + 5`). Forward trace on `[2,6]` (target 4): after `2` → {0, 2, 4} (the bug: 4 = 2 + 2); after `6` → unchanged (6 > target) → `dp[4]` = true, which is wrong.
+
+**Complexity:** O(n · target) time — each number sweeps the sums array once; O(target) space. This is *pseudo-polynomial*: it is polynomial in the numeric value of `target`, not in the input's bit length.
+
+**Edge cases:**
+- Odd total → `false` before any DP.
+- Empty array → `true` (total 0, `target = 0`, `dp[0]` is already true; both sides are empty).
+- Single positive element → `false` (the other side would be empty with sum 0).
+- A number larger than `target` is never usable — its inner loop (`s >= num`) doesn't run, and the answer is correctly `false` when it exists.
+- Zeros are harmless (`dp[s] = dp[s − 0]` is a no-op).
+
+---
+
+## Problem 9: Edit Distance
+
+**Problem statement:** Given strings `word1` and `word2`, return the **minimum number of operations** to convert `word1` into `word2`. Allowed operations: **insert** a character, **delete** a character, or **replace** a character.
+
+```text
+Input:  word1 = "horse", word2 = "ros"
+Output: 3
+Explanation: horse → rorse (replace 'h' with 'r')
+             rorse → rose  (delete 'r')
+             rose  → ros   (delete 'e')
+```
+
+**Brute force:** Recurse on the first mismatching position, branching into the three operations — O(3^(m+n)) in the worst case, since the same `(i, j)` suffix pairs are re-solved many times. Only `m · n` distinct pairs exist, which is the DP.
+
+**Approach:** Same 2D prefix table as LCS. **State:** `dp[i][j]` = minimum operations to turn the first `i` characters of `word1` into the first `j` characters of `word2`. **Recurrence:** look at the last characters.
+- If `word1[i−1] === word2[j−1]` they already agree: `dp[i][j] = dp[i−1][j−1]` (no operation needed).
+- Otherwise take the cheapest of three, each costing 1: **replace** (`dp[i−1][j−1] + 1`), **delete** `word1[i−1]` (`dp[i−1][j] + 1`), or **insert** `word2[j−1]` at the end (`dp[i][j−1] + 1`).
+
+**Base cases:** `dp[i][0] = i` (delete all `i` characters) and `dp[0][j] = j` (insert all `j` characters). Row *i* reads only row *i − 1* and the cell to its left, so the table collapses to one rolling row.
+
+```js
+// Full table — clearest, and lets you backtrack the actual operations
+function minDistance(word1, word2) {
+  const m = word1.length;
+  const n = word2.length;
+  const dp = Array.from({ length: m + 1 }, () => new Array(n + 1).fill(0));
+
+  for (let i = 0; i <= m; i++) dp[i][0] = i; // delete i characters
+  for (let j = 0; j <= n; j++) dp[0][j] = j; // insert j characters
+
+  for (let i = 1; i <= m; i++) {
+    for (let j = 1; j <= n; j++) {
+      if (word1[i - 1] === word2[j - 1]) {
+        dp[i][j] = dp[i - 1][j - 1];
+      } else {
+        dp[i][j] = 1 + Math.min(
+          dp[i - 1][j - 1], // replace
+          dp[i - 1][j],     // delete
+          dp[i][j - 1]      // insert
+        );
+      }
+    }
+  }
+  return dp[m][n];
+}
+
+// Rolling row — O(n) space
+function minDistanceRolling(word1, word2) {
+  const n = word2.length;
+  let prev = Array.from({ length: n + 1 }, (_, j) => j); // row 0: insert j characters
+
+  for (let i = 1; i <= word1.length; i++) {
+    const curr = new Array(n + 1);
+    curr[0] = i; // delete i characters
+    for (let j = 1; j <= n; j++) {
+      curr[j] = word1[i - 1] === word2[j - 1]
+        ? prev[j - 1]
+        : 1 + Math.min(prev[j - 1], prev[j], curr[j - 1]);
+    }
+    prev = curr;
+  }
+  return prev[n];
+}
+```
+
+**Trace:** `"horse"` → `"ros"` — filled table (rows = prefixes of `"horse"`, columns = prefixes of `"ros"`):
+
+| | "" | r | o | s |
+|---|---|---|---|---|
+| **""** | 0 | 1 | 2 | 3 |
+| **h** | 1 | 1 | 2 | 3 |
+| **o** | 2 | 2 | 1 | 2 |
+| **r** | 3 | 2 | 2 | 2 |
+| **s** | 4 | 3 | 3 | 2 |
+| **e** | 5 | 4 | 4 | **3** |
+
+Spot-checks: `dp[1][1]` ("h" vs "r", mismatch) = 1 + min(0, 1, 1) = 1 (replace); `dp[2][2]` ("ho" vs "ro", `o = o`) = `dp[1][1]` = 1; `dp[5][3]` ("horse" vs "ros", `e ≠ s`) = 1 + min(`dp[4][2]` = 3, `dp[4][3]` = 2, `dp[5][2]` = 4) = **3** ✓.
+
+**Complexity:** O(m·n) time — every cell is computed once in O(1); O(m·n) space for the full table, **O(n)** for the rolling row (put the shorter string on the columns for O(min(m, n))).
+
+**Edge cases:**
+- Both strings empty → 0.
+- One string empty → the other's length (the base row/column).
+- Identical strings → 0 (the diagonal copies every step).
+- Completely different strings of equal length → that length (all replacements); different lengths → at least the length difference.
+- Unlike LCS, a match **doesn't** need a `max` — copying the diagonal is already optimal — but a mismatch must consider all three operations; forgetting one (usually replace) gives answers that are too high.
+- The rolling version cannot reconstruct *which* operations were used; keep the full table and backtrack from `dp[m][n]` for that.
+
+---
+
 ## The General Approach: How To Solve Any DP Problem
 
 1. **Confirm DP is warranted** — look for "count ways", "min/max over sequences of choices", or a greedy idea you just broke with a counterexample (see [Greedy and Intervals](13-greedy-and-intervals.md)).
@@ -580,11 +752,11 @@ Spot-check: `dp[2][2] = dp[1][2] + dp[2][1] = 3 + 3 = 6` ✓. For m=3, n=7 the b
 ## Common Mistakes and Pitfalls
 
 1. **Vague state definitions.** "`dp[i]` is the answer for i" is not a definition. Is it the best *ending at* i (LIS) or best *among the first* i (House Robber)? The two need different final answers (`max(dp)` vs `dp[n−1]`).
-2. **Wrong loop order for knapsack variants.** Unbounded (Coin Change): amounts ascend so coins can repeat. 0/1 (each item once): iterate capacity **descending** per item, or you'll silently reuse items.
+2. **Wrong loop order for knapsack variants.** Unbounded (Coin Change): amounts ascend so coins can repeat. 0/1 (each item once): iterate capacity **descending** per item, or you'll silently reuse items (demonstrated in [Problem 8](#problem-8-partition-equal-subset-sum)).
 3. **`new Array(m).fill(new Array(n))`** — one shared row object; writing `dp[1][2]` writes every row's column 2. Use `Array.from({ length: m }, () => new Array(n).fill(0))`.
 4. **Returning the wrong cell.** LIS's answer is `max(dp)`, not `dp[n−1]`. Off-by-one between "length i prefix" and "index i" tables (`dp[n]` vs `dp[n−1]`) is the most common DP bug in practice.
 5. **Memoized recursion on huge inputs.** JS stack limits (~10⁴ frames) turn a correct top-down solution into a `RangeError`. Tabulate for large n.
-6. **Forgetting the impossible sentinel.** Coin Change initialized to 0 instead of `Infinity` reports 1 coin for unreachable amounts. Sentinels must never win a `min`.
+6. **Forgetting the impossible sentinel.** Coin Change initialized to 0 instead of `Infinity` makes the `dp[a − coin] + 1 < dp[a]` test never fire, so every amount — including unreachable ones — reports 0 coins. Sentinels must never win a `min`.
 7. **Space-optimizing before the full table works** — rolling arrays overwrite exactly the values you'd need for debugging; get the 2D version correct first.
 8. **Reaching for DP when greedy suffices.** Jump Game II has an O(n²) DP and an O(n) greedy; stating both and picking the greedy shows judgment, not just pattern-matching.
 
@@ -603,7 +775,7 @@ With coins [1,3,4] and amount 6, greedy's 4+1+1 (3 coins) loses to 3+3 (2 coins)
 Maintain a `tails` array where `tails[k]` is the smallest tail of any increasing subsequence of length k+1; binary-search each element's lower bound and overwrite (or append). The array's length is the answer — though it isn't itself a valid LIS.
 
 **Q: What's the difference between 0/1 and unbounded knapsack in code?**
-One loop direction. Unbounded iterates capacity ascending (reuse allowed); 0/1 iterates capacity descending per item so each item is counted at most once.
+One loop direction. Unbounded iterates capacity ascending (reuse allowed); 0/1 iterates capacity descending per item so each item is counted at most once. [Partition Equal Subset Sum](#problem-8-partition-equal-subset-sum) shows the failure mode: flipping its loop to ascend turns `[2,6]` into a false "true".
 
 **Q: When can you drop a 2D DP table to one or two rows?**
 When the recurrence for row i reads only row i−1 (and already-computed cells of row i) — true for LCS, edit distance, and Unique Paths. You lose the ability to backtrack the actual solution, only the value survives.
@@ -613,6 +785,24 @@ Yes — it's `dp[i] = max(nums[i], dp[i−1] + nums[i])` with O(1) rolling state
 
 **Q: How do you memoize a function of two arguments in JavaScript?**
 A `Map` keyed by a composite string like `` `${i},${j}` `` — or a nested Map for heavy workloads. Plain objects work but coerce keys implicitly; Map is explicit and faster at scale.
+
+## Senior-Level Interview Scenarios
+
+### S1. "You're diffing two very large sequences and the O(n·m) table doesn't fit in memory. What do you do?"
+
+First separate **value** from **solution**. If only the score is needed (similarity, edit distance), a rolling row cuts memory to one or two rows while time stays the same. But the diff itself needs the alignment, and a rolling row discards the information needed to walk back. Options: keep the full table only if it fits; store compact parent choices (a few bits per cell) to reconstruct by walking back from the last cell; or use a **divide-and-conquer approach in the spirit of Hirschberg's algorithm**, which finds a midpoint with rolling rows and recurses on each half, recovering the alignment in linear extra space for a modest constant-factor time increase. If you expect the sequences to be nearly identical, restricting the computation to a band around the diagonal can help. Verify by checking that every variant returns the same value as the full table on small inputs, and that the reconstructed solution is valid.
+
+### S2. "A memoized solver runs inside a long-lived Node service. Months later it's slow and memory keeps growing. Why?"
+
+A module-level `Map` cache never forgets: each distinct state adds an entry, and composite string keys like `` `${i},${j}` `` also allocate a key per entry. In a one-off script that's harmless; in a server it's an unbounded leak that grows with input variety. Fixes: scope the cache to a single call so it's garbage-collected afterwards; bound a shared cache with an eviction policy such as LRU; or tabulate so there's no cache at all. Separately, make sure composite keys are unambiguous: joining arbitrary strings with a comma can collide, so use a delimiter that can't appear in the parts or a structured key. Deep recursion is the other failure mode, since JavaScript's call stack is finite (see the chapter's note), so tabulate or use an explicit stack for large n. Verify with a long-running soak test while watching heap size and cache entry counts, plus a maximum-depth input.
+
+### S3. "The exact DP is infeasible on production inputs. What are your options?"
+
+Start by naming *why* it's infeasible. The subset-sum and knapsack DPs in this chapter are **pseudo-polynomial**: they scale with the numeric value of the target or capacity, not with the number of bits in it, so huge values blow up the table even for few items. Options, in rough order: exploit structure (bounded values, sparse reachable states, or storing only reachable sums in a set); switch to a different exact technique such as meet-in-the-middle for few items; **scale and round** values to shrink one DP dimension, trading a bounded, quantifiable error for speed; or fall back to a heuristic (greedy by ratio, beam search) with no worst-case guarantee. Be explicit with stakeholders about which guarantee you're giving up. Verify by measuring the approximate answer against the exact DP on instances small enough to solve both ways, and track that gap in production.
+
+### S4. "How would you test a DP implementation so you trust it?"
+
+DP bugs are usually off-by-one, base-case and sentinel errors, and they often produce plausible-looking numbers, so spot checks aren't enough. Write the **naive exponential recursion** (no caching) as an oracle and compare it with the DP on every small input you can enumerate, plus randomized ones, keeping values small so ties and duplicates are common. Include edge cases: empty input, a single element, and unreachable targets (the `Infinity` sentinel). Cross-check the memoized, tabulated and space-optimized versions against each other, since an optimization that breaks only the rolling variant is a classic regression. When the function returns a solution rather than a value, check it with a **certificate test**: assert the solution is feasible and its cost equals the reported value. Failing cases should be shrunk and kept as regression tests.
 
 ## Key Terms Glossary
 
@@ -626,6 +816,15 @@ A `Map` keyed by a composite string like `` `${i},${j}` `` — or a nested Map f
 - **Rolling array** — space optimization that keeps only the previous row(s) a recurrence actually reads.
 - **Knapsack (0/1 / unbounded)** — the take-or-skip family; 0/1 uses each item once, unbounded allows repetition — distinguished by loop direction.
 - **Patience sorting / tails array** — the O(n log n) LIS technique tracking the smallest possible tail per subsequence length.
+
+## Related Topics
+
+- [Greedy and Intervals](13-greedy-and-intervals.md) — the cheaper alternative when a greedy-choice property holds, and weighted interval scheduling is where it breaks.
+- [Recursion and Backtracking](09-recursion-and-backtracking.md#recursion-fundamentals) — the brute-force recursion that every memoized DP is derived from.
+- [Arrays and Strings — Maximum Subarray](02-arrays-and-strings.md#problem-1-maximum-subarray) — Kadane's algorithm, the simplest rolling-state DP.
+- [Sorting and Searching — Classic Binary Search](06-sorting-and-searching.md#problem-1-classic-binary-search) — the binary search behind the O(n log n) LIS and weighted interval scheduling.
+- [Graphs](12-graphs.md) — DP states and transitions form a graph, and DP over a dependency order mirrors processing a DAG in topological order.
+- [Complexity Analysis](01-complexity-analysis.md) — for reasoning about the time and space cost of tables and rolling arrays.
 
 ## Further Reading
 
