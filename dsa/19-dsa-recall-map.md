@@ -75,7 +75,7 @@ flowchart LR
 | Operation | Cost |
 |---|---|
 | `arr[i]`, `push`, `pop` | O(1) |
-| `shift`, `unshift`, `splice`, `indexOf`, `includes` | O(n) |
+| `shift`, `unshift`, `splice`, `indexOf`, `includes` | O(n) — measured: draining 10⁵ items with `shift()` took ~0.6 s |
 | `Map`/`Set` `get`/`set`/`has` | O(1) average |
 | `Array.prototype.sort` | O(n log n), stable (ES2019+), **default order is lexicographic** |
 | String `+=` in a loop | can be O(n²) — use `push` + `join` |
@@ -86,7 +86,7 @@ flowchart LR
 |---|---|---|---|
 | Binary search | O(log n) | O(1) | [06](06-sorting-and-searching.md) |
 | Merge sort | O(n log n) | O(n) | [06](06-sorting-and-searching.md) |
-| Quicksort | O(n log n) avg, O(n²) worst | O(log n) | [06](06-sorting-and-searching.md) |
+| Quicksort | O(n log n) avg, O(n²) worst | O(log n) avg stack | [06](06-sorting-and-searching.md) |
 | Quickselect | O(n) avg, O(n²) worst | O(1) | [06](06-sorting-and-searching.md) |
 | Heap push / pop / peek | O(log n) / O(log n) / O(1) | — | [11](11-heaps-and-priority-queues.md) |
 | Build heap (heapify) | O(n) | — | [11](11-heaps-and-priority-queues.md) |
@@ -109,21 +109,21 @@ flowchart LR
 
 | Chapter | Core trick | Canonical problems |
 |---|---|---|
-| [02 Arrays & Strings](02-arrays-and-strings.md) | Kadane (extend-or-restart), running min, prefix/suffix, `{0:1}` prefix-count map | Maximum Subarray, Stock, Merge Intervals, Product Except Self, Subarray Sum = K |
-| [03 Hashing](03-hashing.md) | Check complement **before** inserting; frequency `Map` | Two Sum, First Unique Char, Intersection |
-| [04 Two Pointers](04-two-pointers.md) | Converge on sorted data; fast/slow to compact in place | Pair Sum, Move Zeroes, Container With Most Water, 3Sum |
-| [05 Sliding Window](05-sliding-window.md) | Expand right, shrink left while invalid | Longest Substring Without Repeats, Max Sum of Size K |
-| [06 Sorting & Searching](06-sorting-and-searching.md) | Binary search on index **or on the answer** | Rotated Array, First/Last Position, Koko Bananas, Kth Largest |
-| [07 Linked Lists](07-linked-lists.md) | Save `next` before overwrite; dummy head; fast/slow | Reverse, Cycle, Merge Two Lists, Middle |
-| [08 Stacks & Queues](08-stacks-and-queues.md) | Monotonic stack/deque; index-pointer queue | Valid Parentheses, Next Greater, Min Stack, Sliding Window Max |
-| [09 Backtracking](09-recursion-and-backtracking.md) | choose → explore → un-choose; prune | Subsets, Permutations, Combination Sum, Word Search |
-| [10 Trees & BSTs](10-trees-and-binary-search-trees.md) | Inorder of BST is sorted; bounds, not parent-only checks | Level Order, Validate BST, LCA, Serialize |
-| [11 Heaps](11-heaps-and-priority-queues.md) | Size-k heap; two heaps for median | Kth Largest, Top K Frequent, Merge K, Median Stream |
-| [12 Graphs](12-graphs.md) | Visited set; indegree queue; DSU; Dijkstra | Islands, Course Schedule, Components, Network Delay, Rotting Oranges |
+| [02 Arrays & Strings](02-arrays-and-strings.md) | Kadane (extend-or-restart), running min, prefix/suffix, `{0:1}` prefix-count map | Maximum Subarray, Stock, Merge Intervals, Product Except Self, Subarray Sum = K, Spiral Matrix, Rotate Image, Set Matrix Zeroes |
+| [03 Hashing](03-hashing.md) | Check complement **before** inserting; frequency `Map` | Two Sum, First Unique Char, Intersection, Group Anagrams, Longest Consecutive Sequence |
+| [04 Two Pointers](04-two-pointers.md) | Converge on sorted data; fast/slow to compact in place | Pair Sum, Move Zeroes, Container With Most Water, 3Sum, Sort Colors, Trapping Rain Water |
+| [05 Sliding Window](05-sliding-window.md) | Expand right, shrink left while invalid | Longest Substring Without Repeats, Max Sum of Size K, Minimum Window Substring, At-Most-K-Distinct |
+| [06 Sorting & Searching](06-sorting-and-searching.md) | Binary search on index **or on the answer** | Rotated Array, First/Last Position, Koko Bananas, Kth Largest, Find Peak, Sqrt(x) |
+| [07 Linked Lists](07-linked-lists.md) | Save `next` before overwrite; dummy head; fast/slow | Reverse, Cycle (+ cycle start), Merge Two Lists, Middle, Remove Nth From End |
+| [08 Stacks & Queues](08-stacks-and-queues.md) | Monotonic stack/deque; index-pointer queue | Valid Parentheses, Next Greater, Min Stack, Sliding Window Max, Largest Rectangle in Histogram |
+| [09 Backtracking](09-recursion-and-backtracking.md) | choose → explore → un-choose; prune | Subsets, Permutations, Combination Sum, Word Search, N-Queens, Palindrome Partitioning |
+| [10 Trees & BSTs](10-trees-and-binary-search-trees.md) | Inorder of BST is sorted; bounds, not parent-only checks | Level Order, Validate BST, LCA, Serialize, Construct from Pre+Inorder, Kth Smallest, Max Path Sum |
+| [11 Heaps](11-heaps-and-priority-queues.md) | Size-k heap; two heaps for median | Kth Largest, Top K Frequent, Merge K, Median Stream, Reorganize String |
+| [12 Graphs](12-graphs.md) | Visited set; indegree queue; DSU; Dijkstra | Islands, Course Schedule, Components, Network Delay, Rotting Oranges, Clone Graph, Pacific Atlantic, Word Ladder |
 | [13 Greedy & Intervals](13-greedy-and-intervals.md) | Sort by end (selection) / by start (merging); sweep line | Non-Overlapping, Meeting Rooms II, Jump Game I/II, Gas Station |
-| [14 Dynamic Programming](14-dynamic-programming.md) | State → recurrence → base → order → compress | Climbing Stairs, Robber, Coin Change, LIS, LCS, Word Break, Unique Paths |
+| [14 Dynamic Programming](14-dynamic-programming.md) | State → recurrence → base → order → compress | Climbing Stairs, Robber, Coin Change, LIS, LCS, Word Break, Unique Paths, Partition Equal Subset Sum, Edit Distance |
 | [15 Bits & Math](15-bit-manipulation-and-math.md) | `n & (n-1)`, XOR cancels pairs, sieve | Single Number, Counting Bits, Pow, Count Primes |
-| [16 Tries & Advanced](16-tries-and-advanced-structures.md) | Prefix tree; BIT for prefix aggregates with updates | Implement Trie, Add & Search Words, Range Sum Mutable |
+| [16 Tries & Advanced](16-tries-and-advanced-structures.md) | Prefix tree; BIT for prefix aggregates with updates | Implement Trie, Add & Search Words, Range Sum Mutable, Word Search II |
 | [18 Frontend Utilities](18-frontend-coding-utilities.md) | Closures hold private state | Debounce, Throttle, Memoize, Deep Clone |
 
 ### Structure chooser
