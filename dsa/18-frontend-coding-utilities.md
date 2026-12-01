@@ -22,7 +22,8 @@
 14. [Pitfalls](#pitfalls)
 15. [Senior Follow-Up Scenarios](#senior-follow-up-scenarios)
 16. [Key Terms Glossary](#key-terms-glossary)
-17. [Further Reading](#further-reading)
+17. [Related Topics](#related-topics)
+18. [Further Reading](#further-reading)
 
 ---
 
@@ -277,6 +278,7 @@ function flattenArray(arr) {
 **Edge cases:**
 - **Already-flat array** → every item hits the `else` branch, returns an equivalent (but new) array.
 - **Empty nested arrays** (e.g. `[1, [], 2]`) → recursing into `[]` returns `[]`, spreading it in is a harmless no-op → correctly produces `[1, 2]`.
+- **Very large inner arrays** → `result.push(...flattenArray(item))` passes every element as a function argument, and engines cap that (a single ~200,000-element inner array throws `RangeError` in Node 24). For data of that shape, loop and push one element at a time, or use `arr.flat(Infinity)`.
 
 **Built-in alternative:** `arr.flat(Infinity)` does this in one call — confirmed via MDN, the `depth` parameter defaults to `1` but accepts `Infinity` to flatten arbitrarily deep nesting. Interviewers ask this question specifically to see the recursive version, but mentioning the built-in afterward shows awareness of the platform.
 
@@ -295,7 +297,7 @@ Output: { frontend: [{name:"A",...}, {name:"C",...}], backend: [{name:"B",...}] 
 
 ```js
 function groupBy(items, keyFn) {
-  const result = {};
+  const result = Object.create(null); // null prototype: keys like "toString"/"__proto__" are ordinary groups
 
   for (const item of items) {
     const key = keyFn(item);
@@ -320,6 +322,7 @@ groupBy(people, (person) => person.team);
 - **Empty input array** → returns `{}`.
 - **All items share the same key** → a single group containing every item.
 - **Key function returns values that collide when coerced to a string** (e.g. keys `1` and `"1"`) → object keys are always strings, so both land in the same group — worth calling out with mixed-type keys.
+- **Group names that match `Object.prototype` members** (`"toString"`, `"constructor"`, `"__proto__"`) → with a plain `{}`, `!result["toString"]` is *false* (the inherited method is found), so `.push` throws a `TypeError`. Starting from `Object.create(null)` removes the collision — which is exactly why the built-in below returns a null-prototype object. Side effect: the result has no `hasOwnProperty`/`toString`, so use `Object.keys()`/`Object.hasOwn()` on it.
 
 **Built-in alternative:** `Object.groupBy(items, callbackFn)` — confirmed via MDN — does exactly this, with one notable difference: it returns a **null-prototype object** (no inherited `Object.prototype` methods) rather than a plain `{}`, a deliberate safety choice so a group name like `"toString"` can't collide with an inherited property. For keys that aren't strings, MDN points to a sibling `Map.groupBy()`, returning a `Map` instead so any value can be a group key.
 
@@ -464,6 +467,18 @@ Key by argument identity when possible (`WeakMap` for object arguments, `Map` fo
 - **Memoization** — caching the result of a function call so a repeated call with the same arguments returns the cached value instead of recomputing it.
 - **Structured clone algorithm** — the browser/JS-engine-native algorithm (exposed via `structuredClone()`) for deep-copying values, including circular references and built-in types like `Date`/`Map`/`Set`.
 - **Null-prototype object** — an object created without inheriting from `Object.prototype` (e.g. via `Object.create(null)`, or returned by `Object.groupBy()`), so it has no inherited methods like `toString()` to accidentally collide with.
+
+---
+
+## Related Topics
+
+- [Hashing](03-hashing.md) — `Map`/`Set` semantics (`SameValueZero`, key identity) behind memoize, group by and dedupe.
+- [Dynamic Programming](14-dynamic-programming.md) — memoization with composite keys is the same technique as `memoize`, applied to subproblems.
+- [Recursion and Backtracking](09-recursion-and-backtracking.md) — recursion depth limits that affect `deepClone` and `flattenArray` on deeply nested input.
+- [JavaScript: functions, closures and `this`](../javascript/03-functions-scope-closures-and-this.md) — the language mechanics (closures, `this` forwarding) these utilities depend on.
+- [JavaScript: coding challenges and polyfills](../javascript/09-coding-challenges-polyfills-and-output-prediction.md) — production-leaning debounce/throttle variants (leading/trailing, cancel/flush), LRU cache and more.
+- [React hooks deep dive](../react/02-hooks-deep-dive.md) — using debounced/throttled/memoized functions safely across renders.
+- [Web performance: main thread and INP](../web-performance/04-javascript-main-thread-and-inp.md) — why rate-limiting handlers matters for responsiveness.
 
 ---
 
