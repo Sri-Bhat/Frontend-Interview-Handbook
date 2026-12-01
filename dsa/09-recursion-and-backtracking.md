@@ -13,11 +13,15 @@
 7. [Problem 3: Combination Sum](#problem-3-combination-sum)
 8. [Problem 4: Letter Combinations of a Phone Number](#problem-4-letter-combinations-of-a-phone-number)
 9. [Problem 5: Word Search](#problem-5-word-search)
-10. [The General Approach: How To Solve Any Backtracking Problem](#the-general-approach-how-to-solve-any-backtracking-problem)
-11. [Common Mistakes and Pitfalls](#common-mistakes-and-pitfalls)
-12. [Rapid-Fire Interview Q&A](#rapid-fire-interview-qa)
-13. [Key Terms Glossary](#key-terms-glossary)
-14. [Further Reading](#further-reading)
+10. [Problem 6: N-Queens](#problem-6-n-queens)
+11. [Problem 7: Palindrome Partitioning](#problem-7-palindrome-partitioning)
+12. [The General Approach: How To Solve Any Backtracking Problem](#the-general-approach-how-to-solve-any-backtracking-problem)
+13. [Common Mistakes and Pitfalls](#common-mistakes-and-pitfalls)
+14. [Rapid-Fire Interview Q&A](#rapid-fire-interview-qa)
+15. [Senior-Level Interview Scenarios](#senior-level-interview-scenarios)
+16. [Key Terms Glossary](#key-terms-glossary)
+17. [Related Topics](#related-topics)
+18. [Further Reading](#further-reading)
 
 ---
 
@@ -30,6 +34,8 @@
 | "All ways to reach a target sum" | Backtracking with remaining-target pruning | exponential, pruned |
 | "All strings formed by choices per position" | Cartesian-product backtracking | O(k^n · n) |
 | "Does a path exist in a grid spelling X" | Grid DFS with visited mark/unmark | O(m·n · 3^L) |
+| "Place items so none conflict" (queens, constraint puzzles) | Row-by-row placement with column/diagonal sets | O(n!) upper bound |
+| "Split a string into valid pieces, list all splits" | Backtracking on the start index + prune on invalid piece | O(n · 2ⁿ) |
 | "Count ways / best value" (not *list* them) | Recursion + memoization → [DP](14-dynamic-programming.md) | usually polynomial |
 
 The one-sentence version: **backtracking is a depth-first walk over the tree of all partial solutions — choose, explore, un-choose — with pruning to skip branches that can never succeed.**
@@ -43,7 +49,7 @@ Every correct recursive function has exactly two parts:
 - **Base case** — the smallest input answered directly, with no further calls. Missing or unreachable base cases are the #1 recursion bug.
 - **Recursive case** — the function calls itself on **strictly smaller** input and combines the result. "Smaller" must be measurable — fewer elements, shorter range, lower index — or termination is not guaranteed.
 
-**The call stack is real memory.** Each active call holds a stack frame (arguments, locals, return address), so a recursion that goes d levels deep costs **O(d) space** even if it allocates nothing — see [Complexity Analysis](01-complexity-analysis.md). JavaScript engines cap stack depth at roughly **~10,000 frames** (the exact limit is unspecified and varies by engine and frame size), beyond which you get `RangeError: Maximum call stack size exceeded`. And although ES2015 specifies proper tail calls, **no mainstream engine except JavaScriptCore ships them — assume no TCO in practice**. Deeply linear recursions (e.g. walking a 10⁶-node linked list) must be rewritten as loops.
+**The call stack is real memory.** Each active call holds a stack frame (arguments, locals, return address), so a recursion that goes d levels deep costs **O(d) space** even if it allocates nothing — see [Complexity Analysis](01-complexity-analysis.md). JavaScript engines cap stack depth at roughly **~10,000 frames** (the exact limit is unspecified and varies by engine and frame size — a trivial zero-argument recursion reaches ~10,400 in Node 24, a 4-argument frame ~6,200), beyond which you get `RangeError: Maximum call stack size exceeded`. And although ES2015 specifies proper tail calls, **no mainstream engine except JavaScriptCore ships them — assume no TCO in practice**. Deeply linear recursions (e.g. walking a 10⁶-node linked list) must be rewritten as loops.
 
 **Recursion vs iteration trade-offs:**
 
@@ -98,7 +104,7 @@ Three design decisions recur in every problem:
 2. **State by reference vs by copy.** Mutating one shared `path` (plus push/pop) is O(1) per step; copying the path into each call (`[...path, choice]`) is O(n) per step but needs no undo. Shared-and-undo is the performant default — just remember that **anything stored in `results` must be a snapshot copy**, or every recorded answer later mutates into the same empty array.
 3. **Pruning** — abandon a branch the moment it provably cannot lead to a valid solution (remaining sum negative, prefix not in the dictionary, constraint violated). Pruning doesn't change worst-case complexity, but it is the difference between milliseconds and minutes in practice.
 
-**N-Queens** is the canonical constraint-based search worth name-dropping here: place one queen per row, prune any column/diagonal already attacked, backtrack on dead ends. It's the same template with `isValid` doing the heavy lifting — no new machinery, so we don't repeat a full implementation.
+**N-Queens** is the canonical constraint-based search: place one queen per row, prune any column/diagonal already attacked, backtrack on dead ends. It's the same template with `isValid` doing the heavy lifting — see [Problem 6](#problem-6-n-queens) for the full implementation.
 
 ---
 
@@ -110,6 +116,8 @@ Count **(number of leaves/solutions) × (cost to build or copy each one)**:
 - **Permutations:** n! permutations, O(n) copy each → **O(n · n!)** time; O(n) auxiliary space.
 - **Phone letters:** up to 4 choices per digit → **O(4ⁿ · n)** for n digits.
 - **Word Search:** from each of m·n cells, up to 3 directions per subsequent step (can't go back) for a word of length L → **O(m · n · 3^L)**.
+- **N-Queens:** at most n! partial placements (row r has ≤ n − r safe columns), plus O(n²) to render each solution board → **O(n!)** upper bound, much less in practice.
+- **Palindrome Partitioning:** up to 2ⁿ⁻¹ partitions, O(n) to copy and check each → **O(n · 2ⁿ)**.
 
 These are the *intended* complexities — which is why constraints like n ≤ 20 are a flashing sign that backtracking is expected (see [Reading the Constraints](01-complexity-analysis.md#reading-the-constraints)). If the problem asks only to **count** or **optimize** rather than enumerate, overlapping subproblems usually exist and [Dynamic Programming](14-dynamic-programming.md) collapses the exponential tree.
 
@@ -259,11 +267,13 @@ function combinationSum(candidates, target) {
 - [6] rem 1 → 6 > 1 break; [7] rem 0 → **record [7]**
 - Output `[[2,2,3], [7]]` ✓
 
-**Complexity:** O(k · 2^(target/minCandidate)) loose upper bound — exponential in target/min, with k the average combination length for copying; O(target/min) auxiliary space for the deepest path.
+**Complexity:** O(k · N^(target/min)) loose upper bound — the recursion is at most `target/min` levels deep and branches into at most N candidates per level, with k the average combination length for copying (N = number of candidates, `min` = smallest candidate). (A commonly quoted `2^(target/min)` is **not** a valid bound: for candidates `{min…target}` the call count measurably exceeds it, by up to ~12× in the range tested.) Sorting + `break` pruning shrinks this a lot in practice. O(target/min) auxiliary space for the deepest path.
 
 **Edge cases:**
 - Target smaller than every candidate → `[]`.
 - A candidate equal to target → single-element combination `[t]`.
+- `target = 0` → `[[]]` (the empty combination sums to 0).
+- `candidates.sort(...)` sorts the **caller's array in place** — copy it first (`[...candidates]`) if the caller's order matters.
 - Candidates must be **positive** — a zero or negative candidate makes the reuse recursion infinite; state the assumption.
 - Follow-up (Combination Sum II): each candidate usable once and duplicates present → pass `i + 1` and skip equal neighbors at the same depth.
 
@@ -369,7 +379,7 @@ function exist(board, word) {
 
 **Trace:** word "ABCCED", start (0,0)='A' matches word[0]:
 - (0,0) A ✓ mark → (0,1) B = word[1] ✓ mark → (0,2) C = word[2] ✓ mark → try (1,2) C = word[3] ✓ mark → (2,2) E = word[4] ✓ mark → try (2,3)? word[5]='D', board='E' ✗; (1,2) marked '#' ✗; (2,1) D = word[5] ✓ mark → index 6 === word.length → **true** propagates all the way up ✓
-- (Dead ends along the way — e.g. (0,3)='E' ≠ word[3] from (0,2) — return false and the marks are restored before trying the next direction.)
+- (Dead ends along the way — e.g. (1,1)='F' ≠ word[2]='C' when tried from (0,1) — return false without ever marking a cell; and any path that does mark cells and then fails restores them before the next direction is tried. Neighbours are tried down, up, right, left, and `||` short-circuits, so once the (1,2) branch succeeds the other directions are never visited.)
 
 **Complexity:** O(m · n · 3^L) time — m·n starting cells; after the first step each cell has ≤ 3 un-visited neighbors (can't return whence it came), for word length L. O(L) space — recursion depth; marking in-place costs nothing extra.
 
@@ -377,7 +387,125 @@ function exist(board, word) {
 - Word longer than m·n → can never fit (optionally early-return false).
 - Single-cell grid and single-char word — the base case fires after one match.
 - Word with repeated letters (like the two C's here) — visited marking prevents reusing one cell for both.
+- Empty board (`[]`) → `board[0].length` throws a `TypeError`; guard `rows === 0` if that input is possible. An empty word returns `true` immediately.
+- The `'#'` sentinel assumes `'#'` never appears in the board or word: `exist([["#","A"]], "#A#")` wrongly returns `true` (the marked start cell matches the final `'#'`). Use a `Set` of visited keys, or a sentinel outside the alphabet, if arbitrary characters are allowed.
 - Board mutated during the search — restored by unmarking, but note it's not safe for concurrent reads; mention a `Set` of `r*cols+c` keys as the non-mutating alternative.
+
+---
+
+## Problem 6: N-Queens
+
+**Problem statement:** Place `n` queens on an `n × n` chessboard so that no two queens attack each other (no two share a row, column, or diagonal). Return every distinct solution as a board of strings, `'Q'` for a queen and `'.'` for an empty square.
+
+```text
+Input:  n = 4
+Output: [[".Q..", "...Q", "Q...", "..Q."],
+         ["..Q.", "Q...", "...Q", ".Q.."]]
+```
+
+**Brute force:** choose any `n` of the `n²` squares and test each placement — C(n², n) candidates (C(64, 8) ≈ 4.4 billion for the 8×8 board). Even restricting to one queen per row still leaves nⁿ placements to filter.
+
+**Approach:** place exactly one queen per **row**, so row conflicts are impossible by construction. For each row, try every column and skip any square attacked by an earlier queen. Attacks are detected in O(1) with three sets: occupied **columns**, and the two diagonal directions, which are constants of the square — `row − col` is the same along every `\` diagonal and `row + col` is the same along every `/` diagonal. Choose = add to all three sets and record the column; un-choose = remove from all three.
+
+```js
+function solveNQueens(n) {
+  const results = [];
+  const queens = []; // queens[row] = column of that row's queen
+  const cols = new Set();
+  const diag1 = new Set(); // row - col, constant along "\" diagonals
+  const diag2 = new Set(); // row + col, constant along "/" diagonals
+
+  function backtrack(row) {
+    if (row === n) {
+      results.push(queens.map((c) => '.'.repeat(c) + 'Q' + '.'.repeat(n - c - 1)));
+      return;
+    }
+    for (let c = 0; c < n; c++) {
+      if (cols.has(c) || diag1.has(row - c) || diag2.has(row + c)) continue; // attacked
+      cols.add(c); diag1.add(row - c); diag2.add(row + c); queens.push(c); // choose
+      backtrack(row + 1);                                                   // explore
+      queens.pop(); cols.delete(c); diag1.delete(row - c); diag2.delete(row + c); // un-choose
+    }
+  }
+
+  backtrack(0);
+  return results;
+}
+```
+
+**Trace:** `n = 4` — queens are recorded as the column chosen in each row.
+- Row 0 column 0: row 1 can only use column 2 or 3 (column 0 shares the column, column 1 the `\` diagonal). Column 2 leaves row 2 with no free square; column 3 leaves row 2 only column 1, which leaves row 3 with no free square → dead end, backtrack. Column 0 yields **no** solution.
+- Row 0 column 1: row 1 can only use column 3 → row 2 can only use column 0 → row 3 can only use column 2 → `queens = [1,3,0,2]` → board `[".Q..", "...Q", "Q...", "..Q."]` — **record**.
+- Row 0 column 2: by mirror symmetry → `queens = [2,0,3,1]` → `["..Q.", "Q...", "...Q", ".Q.."]` — **record**.
+- Row 0 column 3: mirror of column 0 → no solution.
+- Total 2 solutions ✓ (the code was run and the per-first-column solution counts are `[0, 1, 1, 0]`).
+
+**Complexity:** O(n!) time as an upper bound on placements explored (row `r` has at most `n − r` safe columns), far fewer in practice because diagonals prune too, plus O(n²) per solution to build the board strings. O(n) auxiliary space (`queens`, three sets, recursion depth), output excluded. Solution counts for n = 1…8 are 1, 0, 0, 2, 10, 4, 40, 92.
+
+**Edge cases:**
+- `n = 1` → `[["Q"]]`.
+- `n = 2` and `n = 3` → `[]` — no valid placement exists.
+- `n = 0` → `[[]]` (one empty board) by this code — confirm the desired behaviour with the interviewer.
+- If only the **count** is asked, drop the board building and just increment a counter at `row === n` (or use bitmasks) — see [Bit Manipulation](15-bit-manipulation-and-math.md).
+
+---
+
+## Problem 7: Palindrome Partitioning
+
+**Problem statement:** Given a string `s`, partition it so that every substring in the partition is a palindrome. Return all possible partitions, in any order.
+
+```text
+Input:  s = "aab"
+Output: [["a","a","b"], ["aa","b"]]
+```
+
+**Brute force:** consider all 2ⁿ⁻¹ ways to cut between characters and keep only the cuts whose pieces are all palindromes. Backtracking does the same enumeration but **stops extending a cut the moment its latest piece isn't a palindrome**, so invalid partitions are never completed.
+
+**Approach:** the recursion position `start` is the index where the next piece begins. At each node, try every end index `end ≥ start`; if `s[start..end]` is a palindrome, choose it (push the substring), recurse from `end + 1`, then un-choose. Reaching `start === s.length` means the whole string has been covered by palindromic pieces — record a copy of the path.
+
+```js
+function partition(s) {
+  const results = [];
+  const path = [];
+
+  function isPalindrome(lo, hi) {
+    while (lo < hi) {
+      if (s[lo++] !== s[hi--]) return false;
+    }
+    return true;
+  }
+
+  function backtrack(start) {
+    if (start === s.length) {
+      results.push([...path]);
+      return;
+    }
+    for (let end = start; end < s.length; end++) {
+      if (!isPalindrome(start, end)) continue; // prune: this piece can't be part of any answer
+      path.push(s.slice(start, end + 1));      // choose
+      backtrack(end + 1);                      // explore
+      path.pop();                              // un-choose
+    }
+  }
+
+  backtrack(0);
+  return results;
+}
+```
+
+**Trace:** `s = "aab"`:
+- `start=0`: `"a"` (0..0) is a palindrome → path `["a"]` → `start=1`: `"a"` (1..1) ✓ → path `["a","a"]` → `start=2`: `"b"` ✓ → path `["a","a","b"]` → `start=3 === length` → **record `[a,a,b]`**; pop `b`; pop `a`. Back at `start=1`: `"ab"` (1..2) is not a palindrome → skip. Pop `a`.
+- `start=0`: `"aa"` (0..1) ✓ → path `["aa"]` → `start=2`: `"b"` ✓ → **record `[aa,b]`**; pop `b`; pop `aa`.
+- `start=0`: `"aab"` (0..2) is not a palindrome → skip.
+- Output `[["a","a","b"], ["aa","b"]]` ✓ (confirmed by running the code)
+
+**Complexity:** O(n · 2ⁿ) time worst case — a string of one repeated letter (`"aaaa"`) has 2ⁿ⁻¹ partitions, and each costs O(n) to copy plus palindrome checks of up to O(n) at each node. O(n) auxiliary space (path + recursion depth), output excluded. Precomputing a palindrome table `isPal[i][j]` with DP makes each check O(1) at the cost of O(n²) extra space — a common follow-up.
+
+**Edge cases:**
+- Empty string → `[[]]` by this code (`start === s.length` immediately) — confirm the desired behaviour.
+- Single character → `[["x"]]`.
+- All distinct characters (`"abc"`) → only the all-singletons partition `[["a","b","c"]]`; every character alone is a palindrome, so a valid answer always exists for non-empty input.
+- All identical characters → the worst case, 2ⁿ⁻¹ partitions.
 
 ---
 
@@ -428,6 +556,20 @@ Assume the recursive call is correct for smaller input and verify only the base 
 **Q: In Word Search, why mark the cell in the board instead of a visited set?**
 O(1) extra space and speed — overwriting with a sentinel and restoring on exit is the standard trick; a `Set` of coordinates is the non-mutating alternative.
 
+## Senior-Level Interview Scenarios
+
+### S1. "A backtracking solver runs on user-supplied constraints and occasionally freezes the page or pins a server core. How do you contain it?"
+Exponential search means worst-case time is set by the input, so treat every call as potentially unbounded. Add an explicit budget — a node counter or deadline checked at each recursive step — and return a clear "gave up" result, ideally with the best partial answer found so far. In a browser, a synchronous search blocks the main thread, so either move it to a Web Worker you can terminate, or write it as a generator that yields periodically so the caller can resume, cancel, or stream results. On a server, cap per-request work and run the search off the request path. Beyond cancellation, cheap pruning and sensible choice ordering usually matter more. Test with adversarial inputs designed to blow up the search and assert it stops within budget.
+
+### S2. "The recursive version overflowed the stack in production on a deeply nested input. What do you change?"
+First decide whether the depth is bounded by the problem or by the *input*. Backtracking depth is usually bounded by the problem (n rows, word length), so recursion is fine; a deep, attacker-controlled nesting is the dangerous case. Options: reject inputs above a depth limit with a deliberate error, or rewrite with an explicit stack whose size is limited by heap memory. The rewrite has traps: child order reverses unless you push children backwards, and post-order work needs a "visited" marker on the stack entry. Don't rely on catching `RangeError` — the engine's limit varies, and for backtracking an overflow can abort a call before its un-choose step, leaving shared state corrupted unless undo sits in a `finally`. Verify with an input deeper than any limit you've measured.
+
+### S3. "Enumeration is too slow at the sizes we care about. How do you decide where to optimize?"
+Start by asking whether you need *all* solutions. If you need one, stop at the first and order choices so the most constrained decision comes first (fail early). If you need a count or an optimum, look for overlapping states and memoize — that's the move to [Dynamic Programming](14-dynamic-programming.md). If you truly need every solution, avoid building a giant results array and yield each one as it's found so memory stays bounded by depth. Then shrink the tree itself: tighter feasibility checks, symmetry breaking, and compact state (for N-Queens, tracking occupied columns and diagonals in bitmasks instead of scanning the board). Measure with a node counter, not wall-clock time, so pruning improvements are visible and deterministic.
+
+### S4. "A backtracking function returns duplicates, misses answers, or behaves differently on the second call. How do you find the bug?"
+Build an oracle: a brute-force generator for tiny inputs, then compare against it on many random small cases. Use counts that are known by construction as cheap checks — 2ⁿ subsets, n! permutations of n distinct items, 4 solutions for 6-queens and 92 for 8-queens. In tests (not production) detect duplicates by serializing each result into a `Set`. The "second call differs" symptom means choose/un-choose isn't symmetric, so assert that shared state is restored after each call: the path is empty, a `used` array is all false, and a mutated Word Search board deep-equals a copy taken beforehand. Also check that the caller's input array wasn't mutated, and watch the node count so a pruning regression shows up as a number.
+
 ## Key Terms Glossary
 
 - **Base case** — input small enough to answer without recursing; guarantees termination.
@@ -439,6 +581,15 @@ O(1) extra space and speed — overwriting with a sentinel and restoring on exit
 - **Power set** — the set of all 2ⁿ subsets of an n-element set.
 - **Tail-call optimization (TCO)** — reusing the current stack frame for a call in tail position; specified in ES2015 but absent from mainstream JS engines.
 - **Memoization** — caching recursive results by state; the bridge from backtracking to dynamic programming.
+
+## Related Topics
+
+- [Memoization vs Tabulation](14-dynamic-programming.md#the-two-ingredients-and-memoization-vs-tabulation) — caching recursive states turns an exponential search into a polynomial one.
+- [The Four Traversals](10-trees-and-binary-search-trees.md#the-four-traversals) — tree DFS is recursion in its most natural form.
+- [BFS and DFS Templates](12-graphs.md#bfs-and-dfs-templates) — graph DFS adds a visited set because graphs, unlike backtracking trees, can revisit nodes.
+- [Problem 4: Word Search II](16-tries-and-advanced-structures.md#problem-4-word-search-ii) — adds trie-based pruning to this chapter's grid backtracking.
+- [The Core Idea: Last-In-First-Out](08-stacks-and-queues.md#the-core-idea-last-in-first-out) — an explicit stack is the standard way to remove recursion.
+- [Analyzing Loops and Recursion](01-complexity-analysis.md#analyzing-loops-and-recursion) — how to derive the recursion costs quoted here.
 
 ## Further Reading
 
