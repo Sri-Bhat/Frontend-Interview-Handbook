@@ -1,6 +1,6 @@
 # Linked Lists
 
-> Linked lists trade the array's O(1) indexing for O(1) insertion/removal at a known node — and interview questions about them are really tests of **pointer discipline**: can you re-wire `next` references without losing the rest of the list? Four problems cover most of what gets asked — reversing a list, detecting a cycle, merging two sorted lists, and finding the middle — and two of them introduce the **fast/slow pointer** technique that is this structure's signature move (the linked-list cousin of [Two Pointers](04-two-pointers.md)). The same node-and-reference thinking feeds directly into [Trees](10-trees-and-binary-search-trees.md) and [Graphs](12-graphs.md), where nodes simply grow more than one outgoing pointer.
+> Linked lists trade the array's O(1) indexing for O(1) insertion/removal at a known node — and interview questions about them are really tests of **pointer discipline**: can you re-wire `next` references without losing the rest of the list? Four problems cover most of what gets asked — reversing a list, detecting a cycle, merging two sorted lists, and finding the middle — plus two follow-ups that reuse the same pointer tricks (removing the Nth node from the end and finding where a cycle starts). Two of the core problems introduce the **fast/slow pointer** technique that is this structure's signature move (the linked-list cousin of [Two Pointers](04-two-pointers.md)). The same node-and-reference thinking feeds directly into [Trees](10-trees-and-binary-search-trees.md) and [Graphs](12-graphs.md), where nodes simply grow more than one outgoing pointer.
 
 ## Table of Contents
 
@@ -10,11 +10,16 @@
 4. [Problem 2: Detect Cycle](#problem-2-detect-cycle)
 5. [Problem 3: Merge Two Sorted Lists](#problem-3-merge-two-sorted-lists)
 6. [Problem 4: Middle of the Linked List](#problem-4-middle-of-the-linked-list)
-7. [Doubly Linked Lists and Sentinel Nodes](#doubly-linked-lists-and-sentinel-nodes)
-8. [Recognizing Linked List Problems](#recognizing-linked-list-problems)
-9. [Rapid-Fire Interview Q&A](#rapid-fire-interview-qa)
-10. [Key Terms Glossary](#key-terms-glossary)
-11. [Further Reading](#further-reading)
+7. [Problem 5: Remove Nth Node From End of List](#problem-5-remove-nth-node-from-end-of-list)
+8. [Problem 6: Linked List Cycle II (Find the Cycle's Start)](#problem-6-linked-list-cycle-ii-find-the-cycles-start)
+9. [Doubly Linked Lists and Sentinel Nodes](#doubly-linked-lists-and-sentinel-nodes)
+10. [Recognizing Linked List Problems](#recognizing-linked-list-problems)
+11. [Common Mistakes and Pitfalls](#common-mistakes-and-pitfalls)
+12. [Rapid-Fire Interview Q&A](#rapid-fire-interview-qa)
+13. [Senior-Level Interview Scenarios](#senior-level-interview-scenarios)
+14. [Key Terms Glossary](#key-terms-glossary)
+15. [Related Topics](#related-topics)
+16. [Further Reading](#further-reading)
 
 ---
 
@@ -25,7 +30,9 @@
 | "reverse the list" | Three pointers (`prev`, `curr`, `next`), re-pointing one link at a time | O(n) time, O(1) space |
 | "does this list loop back on itself?" | Two pointers at different speeds — slow moves 1 step, fast moves 2 | O(n) time, O(1) space |
 | "merge/zip two sorted lists" | Dummy head + tail pointer, splicing the smaller node each step | O(n + m) time, O(1) space |
-| "middle / Nth-from-end node" | Fast/slow pointers (or two pointers with a fixed gap) | O(n) time, O(1) space |
+| "middle node" | Fast/slow pointers — `fast` moves 2 steps per `slow` step | O(n) time, O(1) space |
+| "remove / find the Nth node from the end" | Two pointers with a fixed gap of `n` + dummy head (Problem 5) | O(n) time, O(1) space |
+| "where does the cycle start?" | Floyd's meeting point, then a second pointer from the head, both 1 step at a time (Problem 6) | O(n) time, O(1) space |
 
 | Operation | Array | Singly linked list |
 |---|---|---|
@@ -212,7 +219,105 @@ function middleNode(head) {
 **Edge cases:**
 - **Single node** → loop never runs, returns the head — the middle of a 1-element list is itself.
 - **Need the *first* middle on even lengths?** Change the loop condition to stop one step earlier (`fast.next !== null && fast.next.next !== null`) — confirm which convention the interviewer wants.
-- **The same gap idea answers "Nth node from the end":** advance one pointer `n` steps first, then move both until the lead pointer hits the end.
+- **The same gap idea answers "Nth node from the end":** advance one pointer `n` steps first, then move both until the lead pointer hits the end — worked out in Problem 5 below.
+
+---
+
+## Problem 5: Remove Nth Node From End of List
+
+**Problem statement:** Given the head of a singly linked list and an integer `n` (`1 ≤ n ≤ length`), remove the `n`th node from the **end** and return the head.
+
+```text
+Input:  head = 1 → 2 → 3 → 4 → 5, n = 2
+Output: 1 → 2 → 3 → 5
+```
+
+**Brute force:** two passes — count the length `len`, then walk to the node at index `len − n − 1` and re-wire it. O(n) time and O(1) space, correct, but it needs a special case when the head itself is removed (`len === n`).
+
+**Approach (two pointers with a fixed gap + dummy head):** a singly linked list can't walk backwards, but the *distance* from the end can be measured by a second pointer. Put a **dummy head** in front of the list, then send `lead` forward `n` steps. Now `lead` and `trail` (still on the dummy) are exactly `n` nodes apart. Advance both until `lead.next` is `null` — `lead` is then on the last node, so `trail` is on the node just **before** the one to delete. Skip it with `trail.next = trail.next.next`. The dummy makes removing the real head (`n === length`) the same code path as any other removal; the answer is `dummy.next`.
+
+```js
+function removeNthFromEnd(head, n) {
+  const dummy = new ListNode(0, head);
+  let lead = dummy;
+  let trail = dummy;
+
+  for (let i = 0; i < n; i++) {
+    lead = lead.next; // open a gap of n nodes
+  }
+  while (lead.next !== null) {
+    lead = lead.next;
+    trail = trail.next;
+  }
+
+  trail.next = trail.next.next; // unlink the target
+  return dummy.next;
+}
+```
+
+**Trace:** `1→2→3→4→5`, `n = 2`; `dummy→1→2→3→4→5`. Gap-opening loop: `lead` goes `dummy → 1 → 2`, so `lead=2`, `trail=dummy`. Then: `lead.next` is `3` → `lead=3, trail=1`; `lead.next` is `4` → `lead=4, trail=2`; `lead.next` is `5` → `lead=5, trail=3`; `lead.next` is `null` → stop. `trail` is `3`, so `trail.next = 3.next.next` re-points `3` to `5`, dropping `4`. Result: `1→2→3→5`. ✓ (Removing the head: `n = 5` leaves `trail` on the dummy, so `dummy.next = 2` and the answer is `2→3→4→5`.)
+
+**Complexity:** O(n) time in a single pass (the pointers together walk about `n + (length − n)` steps), O(1) space.
+
+**Edge cases:**
+- **`n === length`** (remove the head) → `trail` never leaves the dummy; `dummy.next` becomes the old second node. Returning `head` here would be wrong — return `dummy.next`.
+- **Single node, `n = 1`** → the result is `null`.
+- **`n > length`** is outside the contract — `lead` runs off the end and the gap loop throws a `TypeError` on `null.next`; validate first if the input is untrusted.
+- **`n = 1`** (remove the tail) → `lead` stops one node ahead of `trail`'s target; works with no special case.
+
+---
+
+## Problem 6: Linked List Cycle II (Find the Cycle's Start)
+
+**Problem statement:** Given the head of a linked list, return the **node where the cycle begins**, or `null` if there is no cycle. Don't modify the list.
+
+```text
+Input:  3 → 2 → 0 → −4 → (back to 2)
+Output: the node with value 2
+```
+
+**Brute force:** walk the list storing every visited node in a `Set`; the first node you see twice is the cycle start. O(n) time, **O(n) space**.
+
+**Approach (Floyd's, phase two):** run the tortoise-and-hare from [Problem 2](#problem-2-detect-cycle) until `slow` and `fast` meet inside the cycle. Then put a **new pointer `entry` at the head** and advance `entry` and `slow` **one step at a time**; the node where they collide is the cycle start.
+
+**Why it works.** Let `a` be the number of steps from the head to the cycle start, `L` the cycle length, and `b` the number of steps from the cycle start forward to the meeting point (`0 ≤ b < L`; in the special case `a = 0` the pointers begin together and first meet after one full lap, so take `b = L`).
+- When they meet, `slow` has walked `a + b` steps — it can't have completed a lap first (for `a > 0`): once `slow` enters the cycle the gap to `fast` is under `L` and closes by 1 per iteration, so they meet in fewer than `L` more steps.
+- `fast` walked twice as far, `2(a + b)`, and it is at the same node, so the extra distance is a whole number of laps: `2(a + b) − (a + b) = k·L` for some integer `k ≥ 1`. Hence **`a + b = k·L`**, i.e. `b = k·L − a`.
+- The meeting point is `F = L − b` steps *short of* the cycle start (going forward around the cycle), so `F = L − (k·L − a) = a − (k − 1)·L`, i.e. **`a = F + (k − 1)·L`**.
+- So walking `a` steps from the meeting point means going `F` steps to the cycle start and then `k − 1` full laps — you end up exactly at the start. Meanwhile `entry` walks `a` steps from the head and *also* lands on the start. Both move one step per iteration, so they first coincide exactly there.
+
+```js
+function detectCycle(head) {
+  let slow = head;
+  let fast = head;
+
+  while (fast !== null && fast.next !== null) {
+    slow = slow.next;
+    fast = fast.next.next;
+
+    if (slow === fast) {
+      let entry = head;
+      while (entry !== slow) {
+        entry = entry.next;
+        slow = slow.next;
+      }
+      return entry;
+    }
+  }
+
+  return null;
+}
+```
+
+**Trace:** `3→2→0→−4→2…` (so `a = 1`, `L = 3`). Phase one: `slow=fast=3`; step 1: `slow=2`, `fast=0`; step 2: `slow=0`, `fast=2`; step 3: `slow=−4`, `fast=−4` → meet at `−4`. Here `b = 2` (from `2` forward: `2→0→−4`), `a + b = 3 = 1·L`, so `k = 1` ✓. Phase two: `entry=3`, `slow=−4`; one step each → `entry=2`, `slow=2` (since `−4.next` is `2`) → equal → return the node with value `2`. ✓
+
+**Complexity:** O(n) time — phase one is at most `a + L` steps for `slow`, phase two is `a` steps; O(1) space.
+
+**Edge cases:**
+- **No cycle / empty list** → `fast` reaches `null`, returns `null`.
+- **Cycle starts at the head** (`a = 0`) → `entry` equals `slow` immediately, returns the head.
+- **Self-loop** (`node.next === node`) → returns that node.
+- **Do not compare `val`s** — duplicates are common; compare node identity (`===`).
 
 ---
 
@@ -248,10 +353,22 @@ function unlink(node) {
 ## Recognizing Linked List Problems
 
 1. **Changing the direction of links** (reverse all or part of a list) → walk once with `prev`/`curr`/`next`, saving the forward link before overwriting it.
-2. **Detecting a cycle, a midpoint, or "the Nth node from the end"** → two pointers at different speeds (or at a fixed gap) — the linked-list-specific cousin of [Two Pointers](04-two-pointers.md).
+2. **Detecting a cycle, a midpoint, or "the Nth node from the end"** → two pointers at different speeds (or at a fixed gap) — the linked-list-specific cousin of [Two Pointers](04-two-pointers.md). Where the cycle *starts* is Floyd's second phase (Problem 6).
 3. **Combining or splitting sorted lists** → a dummy head plus a tail pointer, splicing existing nodes instead of allocating new ones.
 4. **"O(1) removal / move-to-front" requirements** (LRU-style designs) → a doubly linked list, usually paired with a hash map for O(1) node lookup.
 5. **A `Set` of visited nodes** solves most of these too, trading O(n) space for simpler code — know both, but lead with the O(1)-space pointer trick.
+
+---
+
+## Common Mistakes and Pitfalls
+
+1. **Overwriting `next` before saving it** — `curr.next = prev` first strands the rest of the list; save `const nextNode = curr.next` before any re-wiring.
+2. **Dereferencing `null` in fast/slow loops** — the guard must be `fast !== null && fast.next !== null`, in that order (`&&` short-circuits); `fast.next.next` is only safe once both checks pass.
+3. **Special-casing the head instead of using a dummy node** — removing or inserting at the front is the #1 source of bugs; use a dummy and return `dummy.next` (not the original `head`, which may have been removed).
+4. **Off-by-one in the gap for "Nth from the end"** — with a dummy, advance `lead` exactly `n` steps and stop when `lead.next === null`, so `trail` ends on the node *before* the target; stopping on `lead === null` lands `trail` on the target itself, which a singly linked list can't unlink (there's no `prev`).
+5. **Comparing values instead of nodes** — cycle checks and "same node" checks must use identity (`===` on nodes); duplicate `val`s make `slow.val === fast.val` report cycles that don't exist.
+6. **Leaving a stale `next` behind** — when you reverse, split, or splice part of a list, the old tail's `next` still points into the list unless you set it to `null`, which silently creates a cycle or a duplicated tail.
+7. **Forgetting that merge reuses the input nodes** — `mergeTwoLists` re-wires the originals, so `list1` and `list2` are no longer valid lists afterward; copy first if the caller still needs them.
 
 ---
 
@@ -274,6 +391,22 @@ When you need O(1) removal or repositioning of a node you already have a referen
 
 ---
 
+## Senior-Level Interview Scenarios
+
+### S1. "A teammate proposes a hand-written linked list for a hot-path collection of a million items because 'inserts are O(1)'. Do you approve it?"
+Usually not. Big-O hides constants: array elements sit contiguously, so traversal is prefetch- and cache-friendly, while every list node is a separate heap object that must be reached by pointer chasing and adds per-node memory and garbage-collector work. O(1) insertion only counts if you *already hold* the node; finding it is still O(n). A list earns its place when you keep node references and splice or unlink in the middle often (LRU-style designs), or need stable references while neighbours change. If it's just a FIFO, use an array with a head index. I'd decide with a benchmark on realistic sizes and access patterns, not on asymptotics alone.
+
+### S2. "Design an LRU cache. What would you actually ship, and how do you prove it correct?"
+The textbook answer is a hash map plus a doubly linked list with sentinels. In JavaScript, a `Map` iterates in insertion order, so "delete then re-`set` on every hit; evict `map.keys().next().value` when over capacity" gives the same behaviour with far less code and fewer pointer bugs — I'd ship that unless I need per-node metadata or a custom eviction policy. Production questions come next: is capacity counted in entries or bytes, do concurrent async misses for one key need de-duplicating, and does a stale entry need a TTL? To verify, run a randomized differential test against a naive array-based model, and for the hand-rolled version assert that the map size equals the list length and every `prev`/`next` pair agrees.
+
+### S3. "You must process a linked structure that arrives from an untrusted or possibly corrupted source. What can go wrong?"
+Assume it may contain a cycle or be enormous. A plain `while (node)` loop then never terminates and takes the process with it. Options: run Floyd's check first (O(1) space, an extra pass), keep a visited `Set` (simpler, but O(n) memory), or enforce a hard step budget and reject the input when it's exceeded — often the right production answer because it also bounds work on legitimately huge input. Avoid recursive helpers on such lists: depth equals length, so a long chain overflows the call stack (see [Recursion Fundamentals](09-recursion-and-backtracking.md#recursion-fundamentals)). Tests should cover the empty list, one node, a self-loop, a cycle back to the head, and a cycle in the last node.
+
+### S4. "Your reverse/merge helpers re-wire the caller's nodes in place. Is that acceptable in a shared library, and how do you test it?"
+In-place splicing is the efficient choice but a sharp edge: the inputs stop being valid lists, and any other holder of those nodes sees them change. Document the ownership transfer, or offer a copying variant (or an immutable list with structural sharing) when callers share data. For testing, write `fromArray`/`toArray` helpers — with a step cap in `toArray`, so a bug that creates a cycle fails the test instead of hanging it — then compare results against the same operation on plain arrays across random inputs, including empty lists, duplicate values, and uneven lengths. Also assert that the last node's `next` is `null`, which catches the stale-pointer bug.
+
+---
+
 ## Key Terms Glossary
 
 - **Node** — one element of a linked list, holding a value and a reference to the next node.
@@ -282,6 +415,18 @@ When you need O(1) removal or repositioning of a node you already have a referen
 - **Floyd's Cycle Detection (tortoise and hare)** — the fast/slow two-pointer technique for detecting a cycle in O(1) space.
 - **Dummy (sentinel) node** — a permanent placeholder node that guarantees every real node has a neighbor, eliminating empty-list and first/last-node special cases.
 - **Doubly linked list** — a list whose nodes carry both `next` and `prev` pointers, buying O(1) removal of a held node at the cost of extra memory and re-wiring.
+
+---
+
+## Related Topics
+
+- [Two Pointers](04-two-pointers.md) — fast/slow and fixed-gap pointers are the linked-list form of the same idea.
+- [Queues and Deques in JavaScript](08-stacks-and-queues.md#queues-and-deques-in-javascript) — when you only need FIFO, an array with a head index beats a hand-rolled list.
+- [Recursion Fundamentals](09-recursion-and-backtracking.md#recursion-fundamentals) — recursive list algorithms use call-stack space proportional to length.
+- [Tree Terminology and the TreeNode Class](10-trees-and-binary-search-trees.md#tree-terminology-and-the-treenode-class) — a tree node is a list node with more than one outgoing pointer.
+- [Problem 3: Merge K Sorted Lists](11-heaps-and-priority-queues.md#problem-3-merge-k-sorted-lists) — extends this chapter's merge using a heap.
+- [Cycle Detection and Topological Sorting](12-graphs.md#cycle-detection-and-topological-sorting) — cycle detection generalizes from a single `next` pointer to arbitrary graphs.
+- [Data Structures and Patterns: EventEmitter, LRU, Store, Observable](../javascript/09-coding-challenges-polyfills-and-output-prediction.md#8-data-structures-and-patterns-eventemitter-lru-store-observable) — the full LRU cache implementation.
 
 ---
 
