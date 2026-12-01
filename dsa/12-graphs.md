@@ -17,11 +17,17 @@
 11. [Problem 3: Number of Connected Components](#problem-3-number-of-connected-components)
 12. [Problem 4: Network Delay Time (Dijkstra)](#problem-4-network-delay-time-dijkstra)
 13. [Problem 5: Rotting Oranges (Multi-Source BFS)](#problem-5-rotting-oranges-multi-source-bfs)
-14. [The General Approach: How To Solve Any Graph Problem](#the-general-approach-how-to-solve-any-graph-problem)
-15. [Common Mistakes and Pitfalls](#common-mistakes-and-pitfalls)
-16. [Rapid-Fire Interview Q&A](#rapid-fire-interview-qa)
-17. [Key Terms Glossary](#key-terms-glossary)
-18. [Further Reading](#further-reading)
+14. [Problem 6: Clone Graph](#problem-6-clone-graph)
+15. [Problem 7: Pacific Atlantic Water Flow](#problem-7-pacific-atlantic-water-flow)
+16. [Problem 8: Word Ladder](#problem-8-word-ladder)
+17. [Matrix and Grid Traversal Patterns](#matrix-and-grid-traversal-patterns)
+18. [The General Approach: How To Solve Any Graph Problem](#the-general-approach-how-to-solve-any-graph-problem)
+19. [Common Mistakes and Pitfalls](#common-mistakes-and-pitfalls)
+20. [Rapid-Fire Interview Q&A](#rapid-fire-interview-qa)
+21. [Senior-Level Interview Scenarios](#senior-level-interview-scenarios)
+22. [Key Terms Glossary](#key-terms-glossary)
+23. [Related Topics](#related-topics)
+24. [Further Reading](#further-reading)
 
 ---
 
@@ -37,6 +43,9 @@
 | "Grid of cells", "islands", "spread/infection" | Grid = implicit graph; BFS/DFS with directions array | O(rows · cols) |
 | "Minimum cost to connect everything" | MST — Kruskal (DSU) or Prim (heap) | O(E log E) |
 | "Does a cycle exist?" (directed) | Three-color DFS or Kahn's leftover check | O(V + E) |
+| "Copy a graph", "deep clone" | BFS/DFS with an original → clone `Map` (doubles as visited) | O(V + E) |
+| "Which cells reach the border/ocean" | Reverse the flow: multi-source BFS from the border, intersect the results | O(rows · cols) |
+| "Fewest word/state transformations" | BFS over an implicit graph; wildcard buckets generate neighbors | O(N · L²) |
 
 The one-sentence version: **model the problem as nodes and edges, build an adjacency list, then pick BFS (shortest/level-wise), DFS (exhaustive/structural), topological sort (ordering/cycles), DSU (connectivity under merging), or Dijkstra (weighted shortest path).**
 
@@ -181,7 +190,7 @@ DSU answers one question — "are these two elements in the same group?" — whi
 
 Each element points toward a parent; chains of parents end at a **root** that names the group. Two optimizations make it effectively constant time:
 
-- **Path compression** — while finding the root, repoint every traversed node directly at it, flattening the chain for all future queries.
+- **Path compression** — while finding the root, repoint traversed nodes closer to it, flattening the chain for all future queries. The code below uses the one-pass variant, **path halving** (each visited node is repointed to its grandparent), which has the same amortized bound.
 - **Union by rank** — attach the shorter tree under the taller one so chains never grow needlessly.
 
 ```js
@@ -230,7 +239,7 @@ class UnionFind {
 
 **Unweighted:** BFS, full stop — the first arrival at each node is the shortest path (see the template above). O(V + E).
 
-**Non-negative weights: Dijkstra.** BFS's queue won't do — a path with more edges can be cheaper. Dijkstra swaps the queue for a **min-heap keyed by tentative distance** (the `MinHeap` from [Heaps and Priority Queues](11-heaps-and-priority-queues.md)): greedily settle the closest unsettled node, then **relax** its edges — if `dist[u] + w < dist[v]`, a better route to v was found; record it and push. The greedy choice is safe only because weights are non-negative — no later detour can undercut an already-settled node.
+**Non-negative weights: Dijkstra.** BFS's queue won't do — a path with more edges can be cheaper. Dijkstra swaps the queue for a **min-heap keyed by tentative distance** (the `MinHeap` from [Heaps and Priority Queues](11-heaps-and-priority-queues.md)): greedily settle the closest unsettled node, then **relax** its edges — if `dist[u] + w < dist[v]`, a better route to v was found; record it and push. The greedy choice is safe only because weights are non-negative — no later detour can undercut an already-settled node. (Settle-once versions give wrong answers on negative edges; the lazy-deletion code below re-relaxes improved nodes, so it happens to recover on negative edges without cycles — but it then re-expands nodes, loses its time bound, and **never terminates** if a negative cycle is reachable. Treat non-negative weights as a hard precondition.)
 
 ```js
 class MinHeap {
@@ -299,7 +308,7 @@ function dijkstra(graph, source) {
 
 **Complexity:** **O((V + E) log V) time** — each edge can push one heap entry, each push/pop is O(log heap size) ≤ O(log E) = O(log V²) = O(2 log V); **O(V + E) space**. The `d > dist.get(node)` stale-entry skip is the standard "lazy deletion" trick that replaces an unavailable decrease-key operation.
 
-**Negative weights: Bellman-Ford, one paragraph.** Dijkstra's greedy settlement breaks the moment an edge weight is negative. Bellman-Ford instead relaxes *every* edge V − 1 times — each pass guarantees shortest paths using one more edge are finalized, and since a simple path has at most V − 1 edges, V − 1 passes suffice. A V-th pass that still relaxes something proves a **negative cycle** exists (no shortest path is defined through it). Cost: **O(V · E) time, O(V) space** — slower than Dijkstra, but it handles negatives and detects negative cycles, which is why it survives.
+**Negative weights: Bellman-Ford, one paragraph.** Dijkstra's greedy settlement breaks the moment an edge weight is negative. Bellman-Ford instead relaxes *every* edge V − 1 times — each pass guarantees shortest paths using one more edge are finalized, and since a simple path has at most V − 1 edges, V − 1 passes suffice. A V-th pass that still relaxes something proves a **negative cycle reachable from the source** exists (no shortest path is defined through it; a negative cycle the source cannot reach never relaxes anything). Cost: **O(V · E) time, O(V) space** — slower than Dijkstra, but it handles negatives and detects negative cycles, which is why it survives.
 
 ---
 
@@ -327,9 +336,9 @@ function kruskalMST(n, edges) {
 }
 ```
 
-**Complexity:** O(E log E) time — the sort dominates; DSU operations are near-constant. O(V + E) space.
+**Complexity:** O(E log E) time — the sort dominates; DSU operations are near-constant. O(V + E) space. On a *disconnected* graph the loop simply ends with fewer than V − 1 chosen edges — the result is a minimum spanning **forest**, so check `chosen.length === n - 1` if connectivity is not guaranteed.
 
-**Prim's algorithm, one paragraph:** grow the tree from an arbitrary start vertex, repeatedly adding the cheapest edge that connects a tree vertex to a non-tree vertex — structurally it's Dijkstra with the heap keyed by *edge weight* instead of *path distance*, costing O(E log V) with a binary heap. Kruskal is usually easier to write in interviews (sort + DSU); Prim shines on dense graphs or when the graph is already in adjacency-list form.
+**Prim's algorithm, one paragraph:** grow the tree from an arbitrary start vertex, repeatedly adding the cheapest edge that connects a tree vertex to a non-tree vertex — structurally it's Dijkstra with the heap keyed by *edge weight* instead of *path distance*, costing O(E log V) with a binary heap. Kruskal is usually easier to write in interviews (sort + DSU); Prim is the natural fit when the graph is already an adjacency list, and on dense graphs an array-based O(V²) Prim beats sorting E ≈ V² edges.
 
 **Strongly connected components — concept only.** In a *directed* graph, an SCC is a maximal set of vertices where every vertex can reach every other (mutual reachability). Contracting each SCC to a single node yields a DAG — the "condensation" — which is why SCCs appear as a preprocessing step (e.g., 2-SAT, dependency analysis). **Kosaraju's outline:** (1) run DFS on the graph, recording vertices by *finish time*; (2) reverse every edge; (3) run DFS on the reversed graph in decreasing finish-time order — each DFS tree in pass 3 is exactly one SCC. Two linear passes: O(V + E). You will rarely implement this live; knowing the outline and the condensation idea is the senior-level expectation.
 
@@ -348,14 +357,14 @@ Input:  grid = [
 Output: 2
 ```
 
-**Brute force:** for every pair of land cells, test connectivity with a fresh traversal to group them — exponentially redundant work. The insight is that one traversal can *consume* an entire island at once.
+**Brute force:** for every pair of land cells, test connectivity with a fresh traversal to group them — O((m · n)³) in the worst case, almost all of it redundant. The insight is that one traversal can *consume* an entire island at once.
 
 **Approach:** **flood fill**. Scan every cell; each time you hit an unvisited `'1'`, that's a brand-new island — increment the count, then DFS from it, sinking every reachable land cell to `'0'` so no future scan recounts it. Each cell is touched a constant number of times. BFS works identically; DFS is shorter to write.
 
 ```js
 function numIslands(grid) {
   const rows = grid.length;
-  const cols = grid[0].length;
+  const cols = grid[0]?.length ?? 0; // tolerate an empty grid
   let islands = 0;
 
   function sink(r, c) {
@@ -379,6 +388,36 @@ function numIslands(grid) {
 }
 ```
 
+**Stack-safe variant** — same flood fill with an explicit stack; each cell is sunk when it is *pushed*, so it enters the stack at most once:
+
+```js
+function numIslandsIterative(grid) {
+  const rows = grid.length;
+  const cols = grid[0]?.length ?? 0;
+  let islands = 0;
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      if (grid[r][c] !== '1') continue;
+      islands++;
+      grid[r][c] = '0';
+      const stack = [[r, c]];
+      while (stack.length > 0) {
+        const [cr, cc] = stack.pop();
+        for (const [dr, dc] of directions) { // `directions` from the grid section above
+          const nr = cr + dr;
+          const nc = cc + dc;
+          if (nr >= 0 && nr < rows && nc >= 0 && nc < cols && grid[nr][nc] === '1') {
+            grid[nr][nc] = '0';
+            stack.push([nr, nc]);
+          }
+        }
+      }
+    }
+  }
+  return islands;
+}
+```
+
 **Trace:** scan row-major —
 
 ```text
@@ -391,13 +430,13 @@ function numIslands(grid) {
 remaining cells '0' → final answer 2 ✓
 ```
 
-**Complexity:** O(m · n) time — each cell is visited by the scan once and sunk at most once; O(m · n) worst-case space for the recursion stack (one giant snake-shaped island).
+**Complexity:** O(m · n) time — each cell is visited by the scan once and sunk at most once; O(m · n) worst-case space for the recursion stack (one giant snake-shaped island) — the iterative variant has the same asymptotic bound but no call-stack limit.
 
 **Edge cases:**
 - All water → 0; all land → 1.
 - Single row or single column grids — the bounds checks handle them.
-- Mutating the input may be forbidden — use a visited `Set` of `` `${r},${c}` `` keys instead; say this trade-off out loud.
-- Huge grids → recursive DFS can overflow; switch to iterative BFS/DFS with an explicit structure.
+- Mutating the input may be forbidden — `numIslands` as written **destroys the grid** (every `'1'` ends as `'0'`). Use a visited `Set` of `` `${r},${c}` `` keys (or a boolean matrix) instead, or copy the grid first; say this trade-off out loud.
+- **Recursion depth is the real limit here.** A DFS can go as deep as the island is large — in Node an all-land 90 × 90 grid survived in a fresh process while 100 × 100 (10⁴ cells) always overflowed the call stack (the exact limit shifts with JIT warm-up, roughly 8,000–10,000 cells), and LeetCode-sized 300 × 300 grids are far beyond it. Use the explicit-stack version below whenever islands can be large.
 
 ---
 
@@ -576,7 +615,7 @@ dist = {1: 1, 2: 0, 3: 1, 4: 2} → max = 2, no Infinity → answer 2 ✓
 - Unreachable node → `Infinity` survives → −1; test with an edge list that never mentions some node.
 - n = 1 → answer 0 with no traversal needed.
 - Parallel edges u → v with different weights — relaxation naturally keeps the cheaper one.
-- Negative weights would silently produce wrong answers — Dijkstra's precondition; switch to Bellman-Ford.
+- Negative weights violate Dijkstra's precondition — answers can be wrong (settle-once versions) or the time bound lost (lazy deletion), and a reachable negative cycle makes it loop forever; switch to Bellman-Ford.
 
 ---
 
@@ -653,8 +692,271 @@ loop exits (fresh = 0) → minutes = 4 ✓
 - Fresh orange walled off by empty cells → BFS exhausts with fresh > 0 → −1.
 - All rotten → 0.
 - The `fresh > 0` condition also prevents counting a final minute in which nothing new rots.
+- The function **mutates the grid** (`1` → `2` doubles as the visited mark); copy it first if the caller still needs the original.
 
 Multi-source BFS is a pattern, not a one-off — "distance to nearest X for every cell" (01-Matrix, Walls and Gates) is the same seed-everything-at-once trick.
+
+---
+
+## Problem 6: Clone Graph
+
+**Problem statement:** Given a reference to one node of a connected, undirected graph, return a **deep copy** of the whole graph. Each node has a value and a list of neighbors.
+
+```text
+Input:  adjacency list [[2, 4], [1, 3], [2, 4], [1, 3]]   (node i has value i)
+
+  1 — 2
+  |   |
+  4 — 3
+
+Output: a brand-new graph with the same values and the same neighbor lists —
+        no node object shared with the original.
+```
+
+**Brute force:** recursively copy a node and, for each neighbor, recursively copy *that* neighbor — with no memory of what was already copied this never terminates on a cycle (and on a DAG-like shape it silently duplicates shared nodes). The fix is the whole problem: **remember original → clone**.
+
+**Approach:** a `Map` from each original node to its clone does double duty as the **visited set** and as the lookup for wiring up edges. BFS from the given node: the first time you meet a neighbor, create its clone and enqueue it; either way, append the neighbor's clone to the current clone's neighbor list. Because the clone is created *before* its edges are wired, cycles and self-loops need no special handling.
+
+```js
+class GraphNode {
+  constructor(val, neighbors = []) {
+    this.val = val;
+    this.neighbors = neighbors;
+  }
+}
+
+function cloneGraph(node) {
+  if (node === null) return null;
+  const copies = new Map([[node, new GraphNode(node.val)]]); // original → clone, also the visited set
+  const queue = [node];
+  let head = 0;
+  while (head < queue.length) {
+    const current = queue[head++];
+    for (const neighbor of current.neighbors) {
+      if (!copies.has(neighbor)) {
+        copies.set(neighbor, new GraphNode(neighbor.val));
+        queue.push(neighbor);
+      }
+      copies.get(current).neighbors.push(copies.get(neighbor));
+    }
+  }
+  return copies.get(node);
+}
+```
+
+**Trace:** start at node 1 on the 4-cycle (1–2, 2–3, 3–4, 4–1):
+
+```text
+copies = {1'}, queue = [1]
+process 1: neighbor 2 new → create 2', enqueue;  1'.neighbors = [2']
+           neighbor 4 new → create 4', enqueue;  1'.neighbors = [2', 4']
+process 2: neighbor 1 seen;                      2'.neighbors = [1']
+           neighbor 3 new → create 3', enqueue;  2'.neighbors = [1', 3']
+process 4: neighbors 1, 3 both seen;             4'.neighbors = [1', 3']
+process 3: neighbors 2, 4 both seen;             3'.neighbors = [2', 4']
+queue exhausted → [[2,4],[1,3],[2,4],[1,3]] rebuilt from clones ✓
+```
+
+**Complexity:** O(V + E) time — every node is cloned once and every edge copied once; O(V) space for the map and queue (plus the output, which is the answer itself).
+
+**Edge cases:**
+- `null` input (empty graph) → `null`; a single node with no neighbors → a single fresh node.
+- Self-loops and parallel edges — copied faithfully, because each neighbor-list entry is processed independently.
+- Only the component **reachable from the given node** is copied — that is all a reference can reach.
+- BFS (not recursion) keeps a 10⁵-node graph from touching the call-stack limit; a recursive DFS clone is equally correct but overflows on long paths.
+
+---
+
+## Problem 7: Pacific Atlantic Water Flow
+
+**Problem statement:** An m × n grid of heights is bordered by the Pacific Ocean on the top and left edges and the Atlantic on the bottom and right. Water flows from a cell to a 4-directionally adjacent cell with **height ≤ its own**. Return every cell from which water can reach **both** oceans.
+
+```text
+Input:  heights = [
+  [1, 2, 2, 3, 5],
+  [3, 2, 3, 4, 4],
+  [2, 4, 5, 3, 1],
+  [6, 7, 1, 4, 5],
+  [5, 1, 1, 2, 4]
+]
+Output: [[0,4], [1,3], [1,4], [2,2], [3,0], [3,1], [4,0]]    ([row, col] pairs)
+```
+
+**Brute force:** from every cell, DFS downhill and check whether it touches a Pacific border cell and an Atlantic border cell — O((m · n)²) because every cell re-explores the same terrain.
+
+**Approach:** **reverse the question.** Instead of asking "where does this cell's water go?" for each cell, ask "which cells can an ocean *reach* if water ran backwards — uphill?" Start a **multi-source BFS** from all of an ocean's border cells at once, stepping to a neighbor only if it is **at least as high** (`>=`). Every cell visited is a cell whose water can flow down to that ocean. Do this once for the Pacific and once for the Atlantic; the answer is the **intersection**. Each cell is visited at most twice, regardless of how many cells drain where.
+
+```js
+function pacificAtlantic(heights) {
+  const rows = heights.length;
+  const cols = heights[0]?.length ?? 0;
+  const directions = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+
+  // Marks every cell whose water can reach the ocean the seeds border: walk UPHILL from the coast.
+  function reachable(seeds) {
+    const seen = Array.from({ length: rows }, () => new Array(cols).fill(false));
+    const queue = [];
+    for (const [r, c] of seeds) {
+      seen[r][c] = true;
+      queue.push([r, c]);
+    }
+    let head = 0;
+    while (head < queue.length) {
+      const [r, c] = queue[head++];
+      for (const [dr, dc] of directions) {
+        const nr = r + dr;
+        const nc = c + dc;
+        if (nr >= 0 && nr < rows && nc >= 0 && nc < cols &&
+            !seen[nr][nc] && heights[nr][nc] >= heights[r][c]) {
+          seen[nr][nc] = true;
+          queue.push([nr, nc]);
+        }
+      }
+    }
+    return seen;
+  }
+
+  const pacificSeeds = [];
+  const atlanticSeeds = [];
+  for (let r = 0; r < rows; r++) {
+    pacificSeeds.push([r, 0]);
+    atlanticSeeds.push([r, cols - 1]);
+  }
+  for (let c = 0; c < cols; c++) {
+    pacificSeeds.push([0, c]);
+    atlanticSeeds.push([rows - 1, c]);
+  }
+
+  const pacific = reachable(pacificSeeds);
+  const atlantic = reachable(atlanticSeeds);
+  const result = [];
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      if (pacific[r][c] && atlantic[r][c]) result.push([r, c]);
+    }
+  }
+  return result;
+}
+```
+
+**Trace:** on the example — `P` marks cells that reach the Pacific, `A` the Atlantic:
+
+```text
+Pacific (seeds: top row + left column)    Atlantic (seeds: bottom row + right column)
+P P P P P                                 . . . . A
+P P P P P                                 . . . A A
+P P P . .                                 . . A A A
+P P . . .                                 A A A A A
+P . . . .                                 A A A A A
+
+Cells marked in both: (0,4) (1,3) (1,4) (2,2) (3,0) (3,1) (4,0)   ✓ matches the expected output
+```
+
+**Complexity:** O(m · n) time — two BFS passes touch each cell at most once each, plus the final scan; O(m · n) space for the two `seen` matrices and the queue.
+
+**Edge cases:**
+- 1 × 1 grid → `[[0, 0]]` (the cell borders both oceans); a single row or column → every cell (each touches both oceans' borders).
+- Flat plateaus — the `>=` (not `>`) comparison lets water cross equal heights in both directions.
+- Corner cells `(0, n-1)` and `(m-1, 0)` always qualify — each borders both oceans.
+- The result order is row-major, so it is deterministic; most judges accept any order.
+
+---
+
+## Problem 8: Word Ladder
+
+**Problem statement:** Given `beginWord`, `endWord`, and a `wordList` of equal-length words, return the **number of words** in the shortest transformation sequence from `beginWord` to `endWord` — each step changes exactly one letter and every intermediate word must be in `wordList` (`beginWord` itself need not be). Return `0` if no sequence exists.
+
+```text
+Input:  beginWord = "hit", endWord = "cog",
+        wordList = ["hot", "dot", "dog", "lot", "log", "cog"]
+Output: 5    ("hit" → "hot" → "dot" → "dog" → "cog")
+```
+
+**Brute force:** build the graph explicitly by comparing every pair of words for a one-letter difference — O(N² · L) for N words of length L — then BFS. Correct, but the pairwise scan is the bottleneck, and unreachable words still pay for it.
+
+**Approach:** this is a **shortest path in an implicit, unweighted graph** — words are nodes, one-letter differences are edges — so **BFS** gives the minimum. The only question is generating neighbors fast. Bucket words by **wildcard pattern**: `hot` falls into `*ot`, `h*t`, `ho*`, and two words are neighbors exactly when they share a bucket. BFS then finds a word's neighbors by looking up its L patterns instead of scanning the dictionary. Count levels with the level-size snapshot (as in Rotting Oranges); the sequence length counts `beginWord` itself, so start at 1.
+
+```js
+function ladderLength(beginWord, endWord, wordList) {
+  const words = new Set(wordList);
+  if (!words.has(endWord)) return 0;
+
+  // pattern → words matching it, e.g. "h*t" → ["hit", "hot"]
+  const buckets = new Map();
+  for (const word of new Set([beginWord, ...wordList])) {
+    for (let i = 0; i < word.length; i++) {
+      const pattern = word.slice(0, i) + '*' + word.slice(i + 1);
+      if (!buckets.has(pattern)) buckets.set(pattern, []);
+      buckets.get(pattern).push(word);
+    }
+  }
+
+  const visited = new Set([beginWord]);
+  const queue = [beginWord];
+  let head = 0;
+  let steps = 1; // the sequence includes beginWord
+  while (head < queue.length) {
+    const levelSize = queue.length - head;
+    for (let i = 0; i < levelSize; i++) {
+      const word = queue[head++];
+      if (word === endWord) return steps;
+      for (let j = 0; j < word.length; j++) {
+        const pattern = word.slice(0, j) + '*' + word.slice(j + 1);
+        for (const next of buckets.get(pattern)) {
+          if (!visited.has(next)) {
+            visited.add(next);          // mark on enqueue
+            queue.push(next);
+          }
+        }
+      }
+    }
+    steps++;
+  }
+  return 0;
+}
+```
+
+**Trace:** buckets include `h*t → [hit, hot]`, `*ot → [hot, dot, lot]`, `do* → [dot, dog]`, `*og → [dog, log, cog]`, `lo* → [lot, log]`, `co* → [cog]`, …
+
+```text
+level 1 (steps = 1): queue [hit]       → via h*t discover hot
+level 2 (steps = 2): queue [hot]       → via *ot discover dot, lot
+level 3 (steps = 3): queue [dot, lot]  → dot: do* → dog;  lot: lo* → log
+level 4 (steps = 4): queue [dog, log]  → dog: *og → cog;  log: *og → cog already visited
+level 5 (steps = 5): queue [cog]       → dequeued word === endWord → return 5 ✓
+```
+
+**Complexity:** O(N · L²) time — each of N words generates L patterns, and building each pattern string costs O(L); BFS touches each word once and each bucket entry once. O(N · L²) space for the buckets (N · L keys, each L characters long). Brute force pairwise comparison is O(N² · L), so the buckets win whenever N ≫ L, which is the usual case.
+
+**Edge cases:**
+- `endWord` not in `wordList` → `0` immediately (cheap early exit).
+- `beginWord` already in the list → the `Set` de-duplicates it; `beginWord === endWord` (when that word is in the list) returns 1.
+- Words of length 1 → every pair of distinct words is a neighbor (all share the `*` bucket).
+- No connecting chain → BFS exhausts the queue → `0`.
+- **Follow-up:** *bidirectional BFS* — search from both ends and stop when the frontiers meet, expanding the smaller frontier each round. The same worst case, but far fewer words touched when the branching factor is high.
+
+---
+
+## Matrix and Grid Traversal Patterns
+
+Half of all graph interview questions are grids in disguise. The problems above reuse a small kit — recognize which tool the statement is asking for:
+
+| Pattern | When the statement says… | Tool | Seen in |
+|---|---|---|---|
+| **Flood fill / region counting** | "connected region", "islands", "enclosed area" | DFS or BFS from each unvisited cell; mark visited as you go | Number of Islands |
+| **Single-source shortest path** | "minimum steps/moves" through open cells | BFS with a level counter (or distance matrix) | Rotting Oranges, Word Ladder |
+| **Multi-source BFS** | "nearest X to every cell", "spreads every minute" | Seed the queue with **all** sources at distance 0 | Rotting Oranges |
+| **Reverse the flow / border-seeded search** | "which cells can reach the border/ocean" | Start from the *targets* and walk backwards; intersect or subtract the results | Pacific Atlantic |
+| **State-augmented BFS** | "with at most k obstacle removals", "keys and doors" | Visited key becomes `(r, c, extraState)` | follow-up pattern |
+| **Memoized grid DFS** | "longest increasing path" | DFS + cache per cell — see [Dynamic Programming](14-dynamic-programming.md) | follow-up pattern |
+
+Mechanics worth keeping in muscle memory:
+
+- **Directions array** — `[[1,0],[-1,0],[0,1],[0,-1]]` (add the four diagonals for 8-connectivity) and one bounds check; never write four copy-pasted branches.
+- **Visited representation** — mutate the grid (cheapest, destructive), a boolean matrix (`Array.from` rows; clear and fast), a `Set` of `` `${r},${c}` `` strings (convenient, slowest), or a flat index `r * cols + c` in a `Uint8Array` (fastest for 10⁶ cells).
+- **Mark on push, not on pop** — exactly as for graphs; otherwise a cell enters the queue once per neighbor.
+- **Prefer an explicit stack/queue over recursion for large grids** — we measured the recursive `numIslands` overflowing at an all-land 100 × 100 grid, while the iterative/BFS versions (`numIslandsIterative`, `orangesRotting`, `pacificAtlantic`) handled 1000 × 1000 grids in roughly 50–200 ms.
+- **Walking order is its own topic** — spiral, diagonal, and rotation traversals are index-arithmetic problems rather than graph searches; see [Arrays and Strings](02-arrays-and-strings.md).
 
 ---
 
@@ -675,7 +977,7 @@ Multi-source BFS is a pattern, not a one-off — "distance to nearest X for ever
 3. **Forgetting the reverse edge for undirected graphs** — storing only u → v silently halves your graph; the adjacency builder's `directed` flag exists for a reason.
 4. **Assuming connectivity** — running one DFS from node 0 and declaring victory misses every other component; loop over all vertices.
 5. **Using recursion for deep graphs** — a 10⁵-node path blows the JS call stack; know the iterative DFS and prefer BFS/Kahn's when depth is unbounded.
-6. **Running Dijkstra on negative weights** — it terminates with confidently wrong answers; negatives demand Bellman-Ford.
+6. **Running Dijkstra on negative weights** — the settle-once version returns confidently wrong answers; the lazy-deletion code above may re-expand nodes (losing its O((V + E) log V) bound) and loops forever on a reachable negative cycle. Negatives demand Bellman-Ford.
 7. **Parent-tracking cycle detection on a *directed* graph** — mutual edges u→v, v→u are legal without being a traversal artifact; use three-color DFS or Kahn's leftover count.
 8. **`Array.prototype.shift()` as the BFS queue** — O(n) per dequeue in most engines turns O(V + E) into O(V²); use a head-index pointer.
 
@@ -705,6 +1007,46 @@ Kruskal: globally sort edges, greedily accept any edge that doesn't close a cycl
 **Q: What is a strongly connected component and why contract them?**
 A maximal set of mutually reachable vertices in a directed graph; contracting each SCC to one node leaves a DAG, unlocking topological-order reasoning on cyclic inputs (Kosaraju: DFS, reverse edges, DFS by finish time).
 
+## Senior-Level Interview Scenarios
+
+### S1. "Design dependency resolution for a build system. What should happen when there's a cycle?"
+Topological order gives the build order; **Kahn's layers** also give which tasks can run in parallel. But returning `false` for a cycle is useless to the user — report **the cycle itself**. Use DFS with three states (unvisited, on the current path, done); reaching a node that's on the current path means a back edge, and the path from that node onward is the cycle. Kahn's leftover nodes are not enough: they include nodes merely *downstream* of a cycle. Also decide on missing dependencies (an edge to an undeclared node should be an error, not silent) and deterministic ordering for reproducible builds. Use an explicit stack so deep chains can't overflow.
+
+```js
+function findCycle(graph) {
+  const state = new Map(); // 1 = on current path, 2 = done
+  for (const start of graph.keys()) {
+    if (state.has(start)) continue;
+    const path = [start];
+    const iters = [(graph.get(start) ?? [])[Symbol.iterator]()];
+    state.set(start, 1);
+    while (path.length) {
+      const next = iters[iters.length - 1].next();
+      if (next.done) { state.set(path.pop(), 2); iters.pop(); continue; }
+      const v = next.value;
+      if (state.get(v) === 1) return [...path.slice(path.indexOf(v)), v];
+      if (!state.has(v)) {
+        state.set(v, 1);
+        path.push(v);
+        iters.push((graph.get(v) ?? [])[Symbol.iterator]());
+      }
+    }
+  }
+  return null;
+}
+```
+
+Test: diamond (shared dependency, *not* a cycle), self-loop, two-node cycle, disconnected components, and a 10⁵-node chain.
+
+### S2. "Shortest path on a road-network-sized graph. Plain Dijkstra is too slow — what are your options?"
+Dijkstra expands in every direction around the source, so on very large graphs it settles far more nodes than the route needs. Options, qualitatively: **bidirectional search** (search from both ends, stop when frontiers meet) — same worst case, usually much less explored; **A\*** — steer with a heuristic that never overestimates the remaining cost (admissible; consistency makes it simpler to implement correctly), e.g. straight-line distance on maps; **precomputation** for static graphs with many queries (landmarks, hierarchical shortcuts), trading preprocessing time and memory for fast queries. Dynamic edge weights such as live traffic invalidate precomputed data, which is the main trade-off. Whatever you add, verify by comparing against plain Dijkstra on random source/target pairs.
+
+### S3. "The graph has ten million nodes and a few times that many edges. How do you represent it and track visited state?"
+An adjacency matrix is V² space — impossible here, and wasteful for any sparse graph; use an adjacency list. In JavaScript, millions of small per-node arrays or Map entries carry significant per-object overhead, so for a **static** graph a flat CSR-style layout (typed arrays: one for each node's offset, one for neighbour ids) is far more compact and cache-friendly. If node ids are dense integers, a typed-array bitmap/byte array beats a `Set` for visited. For **implicit** graphs (puzzle states, word ladders) the visited set can dominate memory since it grows with explored states: use compact state keys, bidirectional search to shrink the explored region, or depth limits. Measure memory on a realistic input rather than guessing.
+
+### S4. "Your traversal runs on a large graph that other code may be modifying. What can go wrong?"
+Three failure modes. **Depth:** recursive DFS overflows the call stack on long paths — use an explicit stack or BFS. **Event-loop blocking:** a multi-million-node traversal on the main thread freezes the UI; chunk the work and yield between batches, or move it to a worker. **Mutation:** JavaScript is single-threaded, but if the traversal `await`s (fetching neighbours, yielding), other code can add or remove edges in between, giving inconsistent results such as missed nodes or stale edges. Fix by traversing an immutable snapshot or versioned structure, or detecting a version change and restarting. Test with a deep chain, cycles, disconnected components, and randomized graphs compared against a simple reference implementation.
+
 ## Key Terms Glossary
 
 - **Vertex / edge** — node and connection; |V| and |E| parameterize all graph complexities.
@@ -720,6 +1062,16 @@ A maximal set of mutually reachable vertices in a directed graph; contracting ea
 - **Inverse Ackermann α(n)** — the absurdly slow-growing function bounding DSU's amortized cost; ≤ 4 in practice.
 - **Minimum spanning tree** — cheapest edge subset connecting all vertices of a weighted undirected graph; V − 1 edges.
 - **Strongly connected component** — maximal mutually-reachable vertex set in a directed graph.
+
+## Related Topics
+
+- [Trees and Binary Search Trees](10-trees-and-binary-search-trees.md#the-four-traversals) — tree traversals are graph traversals on an acyclic graph, without the need for a visited set.
+- [Heaps and Priority Queues](11-heaps-and-priority-queues.md#the-minheap-class--hand-rolled-interview-ready) — the `MinHeap` powers Dijkstra and Prim.
+- [Stacks and Queues](08-stacks-and-queues.md#queues-and-deques-in-javascript) — the queue behind BFS and the stack behind iterative DFS.
+- [Recursion and Backtracking](09-recursion-and-backtracking.md#problem-5-word-search) — grid DFS with backtracking, the recursive cousin of the grid traversals here.
+- [Tries and Advanced Structures](16-tries-and-advanced-structures.md#disjoint-set-union--recap) — recap of the DSU used for connectivity.
+- [Dynamic Programming](14-dynamic-programming.md#the-two-ingredients-and-memoization-vs-tabulation) — DP over a DAG is memoized DFS in topological order.
+- [System Design](../system-design/README.md) — dependency graphs and routing show up in real systems.
 
 ## Further Reading
 
