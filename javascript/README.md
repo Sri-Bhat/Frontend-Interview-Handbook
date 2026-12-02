@@ -1,6 +1,6 @@
 # JavaScript
 
-Production-oriented interview preparation for Senior Frontend, Senior React, React Native, Tech Lead and Frontend Architect roles: language fundamentals, functions and closures, the object model, asynchronous JavaScript, modules and text processing, modern ECMAScript, DOM/browser APIs, and a large set of coding challenges and output-prediction puzzles. The folder contains **JavaScript only** and is organized by **level** — basic, medium, advanced, then coding — so you can read in order or jump to the tier you need. The two original documents that belong here (arrays/objects/syntax and the 20-question advanced Q&A) are **preserved in full**; the original frontend-utility coding set (debounce, throttle, memoize, deep clone and friends) is part of the DSA series and lives in [dsa-for-fe/05](../dsa-for-fe/05-frontend-specific-coding.md). Each document follows the repository template: verification note, TOC, TL;DR with diagram, concepts, pitfalls, fundamentals Q&A, senior scenario Q&A, cheat sheet, glossary and further reading (preserved originals keep their native layout with pitfalls and senior follow-ups added).
+Production-oriented interview preparation for Senior Frontend, Senior React, React Native, Tech Lead and Frontend Architect roles: language fundamentals, functions and closures, the object model, asynchronous JavaScript, modules and text processing, modern ECMAScript, DOM/browser APIs, and a large set of coding challenges and output-prediction puzzles. The folder contains **JavaScript only** and is organized by **level** — basic, medium, advanced, then coding — so you can read in order or jump to the tier you need. The two original documents that belong here (arrays/objects/syntax and the 20-question advanced Q&A) are **preserved in full**; the original frontend-utility coding set (debounce, throttle, memoize, deep clone and friends) is part of the DSA series and lives in [dsa/18](../dsa/18-frontend-coding-utilities.md). Each document follows the repository template: verification note, TOC, TL;DR with diagram, concepts, pitfalls, fundamentals Q&A, senior scenario Q&A, cheat sheet, glossary and further reading (preserved originals keep their native layout with pitfalls and senior follow-ups added).
 
 ## Documents
 
@@ -22,14 +22,14 @@ Production-oriented interview preparation for Senior Frontend, Senior React, Rea
 1. **Basic:** [01 Fundamentals](01-language-fundamentals-types-coercion-and-equality.md) → [02 Arrays, objects and syntax](02-arrays-objects-collections-and-modern-syntax.md).
 2. **Medium:** [03 Functions and closures](03-functions-scope-closures-and-this.md) → [04 Object model](04-prototypes-classes-and-the-object-model.md).
 3. **Advanced:** [05 Async](05-asynchronous-javascript-event-loop-promises-and-async-await.md) → [06 Modules, iterators, text](06-modules-iterators-generators-errors-and-text-processing.md) → [07 Modern ES and the browser](07-modern-ecmascript-and-javascript-in-the-browser.md).
-4. **Coding practice:** [08 Advanced Q&A](08-advanced-fundamentals-and-coding.md) → [09 Challenges and puzzles](09-coding-challenges-polyfills-and-output-prediction.md); then the DSA-series utilities in [dsa-for-fe/05](../dsa-for-fe/05-frontend-specific-coding.md).
+4. **Coding practice:** [08 Advanced Q&A](08-advanced-fundamentals-and-coding.md) → [09 Challenges and puzzles](09-coding-challenges-polyfills-and-output-prediction.md); then the DSA-series utilities in [dsa/18](../dsa/18-frontend-coding-utilities.md).
 5. **[10 Recall Map](10-javascript-recall-map.md)** the day before and the hour before.
 
 **Short on time?** Do 01 §12, 03 §12, 05 §13, 09 §11 (output-prediction rounds), then 08 and 10.
 
 ## Related Material
 
-- Algorithm patterns (hash map, sliding window, two pointers, stack), the frontend-utility coding set (debounce, throttle, memoize, deep clone, group by) and array/linked-list problems: [dsa-for-fe/](../dsa-for-fe/01-hashmap-pattern.md) (including [05 Frontend-specific coding](../dsa-for-fe/05-frontend-specific-coding.md)), [dsa-topics/](../dsa-topics/01-array-problems.md)
+- Algorithm patterns (hashing, sliding window, two pointers, stacks), the frontend-utility coding set (debounce, throttle, memoize, deep clone, group by) and the full data-structures-and-algorithms handbook: [dsa/](../dsa/README.md) (including [18 Frontend coding utilities](../dsa/18-frontend-coding-utilities.md))
 - TypeScript on top of JavaScript semantics: [typescript/](../typescript/README.md)
 - Event loop, engine, memory, DOM and storage internals: [browser-internals/](../browser-internals/README.md) (especially [04](../browser-internals/04-javascript-engine-event-loop-and-memory.md))
 - React rendering, hooks and closures in components: [react/](../react/README.md)
