@@ -607,7 +607,7 @@ new Set([1, 2]).intersection(new Set([2, 3]));     // Set {2}
 new Set([1, 2]).isSubsetOf(new Set([1, 2, 3]));    // true
 ```
 
-Why it matters: `toSorted`/`toReversed`/`with` remove the "copy first, then mutate" boilerplate that React/Redux state updates require (see the `sort()` section above), `Object.groupBy` replaces hand-written group-by reducers ([dsa-for-fe/05 Problem 6](../dsa-for-fe/05-frontend-specific-coding.md#problem-6-group-by)), and Set methods replace manual filter/`has` loops. Full edition timeline and adoption guidance: [07 §2–5](07-modern-ecmascript-and-javascript-in-the-browser.md#2-edition-timeline-what-each-version-added).
+Why it matters: `toSorted`/`toReversed`/`with` remove the "copy first, then mutate" boilerplate that React/Redux state updates require (see the `sort()` section above), `Object.groupBy` replaces hand-written group-by reducers ([dsa/18 Problem 6](../dsa/18-frontend-coding-utilities.md#problem-6-group-by)), and Set methods replace manual filter/`has` loops. Full edition timeline and adoption guidance: [07 §2–5](07-modern-ecmascript-and-javascript-in-the-browser.md#2-edition-timeline-what-each-version-added).
 
 ---
 
@@ -636,7 +636,7 @@ Why it matters: `toSorted`/`toReversed`/`with` remove the "copy first, then muta
 Avoid `sort()` on state; compute a sorted copy with `useMemo` (or `toSorted`) keyed by the sort inputs; debounce input; consider server-side sorting, a precomputed index, virtualization, and measuring with the Performance panel. See [web-performance/04](../web-performance/04-javascript-main-thread-and-inp.md).
 
 ### S2. "Deduplicate 1M records by composite key and keep the latest by timestamp."
-Single pass with a `Map` keyed by a stable composite key (not `JSON.stringify` of unordered objects); compare timestamps on collision; discuss memory, key construction cost, and streaming/chunking ([dsa-for-fe/05](../dsa-for-fe/05-frontend-specific-coding.md#problem-7-remove-duplicates), [dsa-for-fe/01](../dsa-for-fe/01-hashmap-pattern.md)).
+Single pass with a `Map` keyed by a stable composite key (not `JSON.stringify` of unordered objects); compare timestamps on collision; discuss memory, key construction cost, and streaming/chunking ([dsa/18](../dsa/18-frontend-coding-utilities.md#problem-7-remove-duplicates), [dsa/03](../dsa/03-hashing.md)).
 
 ### S3. "Choose between `Object`, `Map` and `Set` for a cache and a permission lookup."
 `Map` for caches (arbitrary keys, size, ordering, frequent add/delete; wrap with LRU/TTL; `WeakMap` when keys are objects that should be collectable); `Set` for membership checks; plain objects only for fixed-shape records or JSON-serializable data ([09 §8](09-coding-challenges-polyfills-and-output-prediction.md#8-data-structures-and-patterns-eventemitter-lru-store-observable)).
