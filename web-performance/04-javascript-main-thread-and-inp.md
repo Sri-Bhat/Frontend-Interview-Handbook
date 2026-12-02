@@ -449,4 +449,4 @@ mindmap
 
 - [web.dev — Optimize INP](https://web.dev/articles/optimize-inp) · [Optimize long tasks](https://web.dev/articles/optimize-long-tasks) · [Script evaluation and long tasks](https://web.dev/articles/script-evaluation-and-long-tasks)
 - [MDN — Scheduler.yield()](https://developer.mozilla.org/en-US/docs/Web/API/Scheduler/yield) · [Web Workers API](https://developer.mozilla.org/en-US/docs/Web/API/Web_Workers_API)
-- This repo: [01 Metrics](01-performance-metrics-and-measurement.md) · [react/03](../react/03-concurrent-react-suspense-and-transitions.md) · [react/08](../react/08-react-performance-optimization.md) · [js/03 event loop and async](../js/03-advanced-fundamentals-and-coding.md)
+- This repo: [01 Metrics](01-performance-metrics-and-measurement.md) · [react/03](../react/03-concurrent-react-suspense-and-transitions.md) · [react/08](../react/08-react-performance-optimization.md) · [javascript/05 event loop and async](../javascript/05-asynchronous-javascript-event-loop-promises-and-async-await.md)
