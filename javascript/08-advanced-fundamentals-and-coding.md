@@ -2,7 +2,7 @@
 
 > Verification note: This is the original question-and-answer document of the JavaScript category, **preserved in full** (all twenty questions, numbering and ★ markers unchanged) and now positioned as the **advanced Q&A tier**. Its facts were verified against MDN (`Closures`, the in-depth `Microtask guide`, `requestAnimationFrame`, `let`/`Hoisting`, `Function.prototype.{bind,call,apply}`, `Inheritance and the prototype chain`, `structuredClone`, `Object.is`/`Equality comparisons and sameness`, `Promise.all`, `async function`, `unhandledrejection`, `Iterators and generators`, `Symbol`, `WeakMap`, `Memory management`, `Object.{freeze,seal,preventExtensions}`). Newer language features and edition labels are covered in [07](07-modern-ecmascript-and-javascript-in-the-browser.md) (cross-checked against the TC39 finished-proposals list, 2026-11-26; runtime support hedged). Deeper tutorials for each topic: see the table in section 1.
 
-> Unlike [the arrays/objects/syntax document](02-arrays-objects-collections-and-modern-syntax.md), which is organized method-by-method, this document is a direct question → answer series — twenty senior-level JavaScript questions covering the execution model, async internals, and classic "implement it from scratch" coding challenges. Questions are kept in their original order and numbering, with ★ marking the ones most likely to come up as a true must-know in any interview. Where a question overlaps with a problem already fully implemented elsewhere in this workspace (debounce/throttle, deep clone, group-by/dedup/flatten — all in [dsa-for-fe/05 Frontend-Specific Coding](../dsa-for-fe/05-frontend-specific-coding.md)), this document gives a complete, working answer here and links out to the fuller trace/edge-case treatment rather than repeating it.
+> Unlike [the arrays/objects/syntax document](02-arrays-objects-collections-and-modern-syntax.md), which is organized method-by-method, this document is a direct question → answer series — twenty senior-level JavaScript questions covering the execution model, async internals, and classic "implement it from scratch" coding challenges. Questions are kept in their original order and numbering, with ★ marking the ones most likely to come up as a true must-know in any interview. Where a question overlaps with a problem already fully implemented elsewhere in this workspace (debounce/throttle, deep clone, group-by/dedup/flatten — all in [dsa/18 Frontend Coding Utilities](../dsa/18-frontend-coding-utilities.md)), this document gives a complete, working answer here and links out to the fuller trace/edge-case treatment rather than repeating it.
 
 ## Table of Contents
 
@@ -26,7 +26,7 @@ Each question is self-contained — read top-to-bottom as a mock interview, or j
 | Q7, Q15, Q17 | Prototypes/classes, symbols/weak collections, freeze/seal | [04 Prototypes, classes and the object model](04-prototypes-classes-and-the-object-model.md) |
 | Q8, Q9, Q19 | Copying, reference equality, `==`/`===`/`Object.is`/truthiness | [01 Language fundamentals](01-language-fundamentals-types-coercion-and-equality.md) |
 | Q15 (generators/iterators), Q16 (memory) | Iterators, generators, GC | [06 Modules, iterators, errors and text processing](06-modules-iterators-generators-errors-and-text-processing.md), [browser-internals/04](../browser-internals/04-javascript-engine-event-loop-and-memory.md) |
-| Q10, Q11, Q18 | Hand-written utilities | [dsa-for-fe/05 Frontend-specific coding](../dsa-for-fe/05-frontend-specific-coding.md), [09 Coding challenges](09-coding-challenges-polyfills-and-output-prediction.md) |
+| Q10, Q11, Q18 | Hand-written utilities | [dsa/18 Frontend coding utilities](../dsa/18-frontend-coding-utilities.md), [09 Coding challenges](09-coding-challenges-polyfills-and-output-prediction.md) |
 
 ---
 
@@ -94,7 +94,7 @@ const add5 = makeAdder(5);
 add5(2); // 7 — `x` is alive inside add5's closure
 ```
 
-**Practical use cases:** private/encapsulated state (a counter whose internal value can't be touched except through the functions returned alongside it — the classic module pattern), function factories/partial application (`makeAdder` above), and giving a callback "memory" between separate invocations — exactly how `debounce`, `throttle`, and `memoize` work (see [Q11](#11-implement-debounce-and-throttle-when-would-you-use-each-in-a-frontend-application) and [dsa-for-fe/05 Frontend-Specific Coding](../dsa-for-fe/05-frontend-specific-coding.md), which is built entirely on this idea).
+**Practical use cases:** private/encapsulated state (a counter whose internal value can't be touched except through the functions returned alongside it — the classic module pattern), function factories/partial application (`makeAdder` above), and giving a callback "memory" between separate invocations — exactly how `debounce`, `throttle`, and `memoize` work (see [Q11](#11-implement-debounce-and-throttle-when-would-you-use-each-in-a-frontend-application) and [dsa/18 Frontend Coding Utilities](../dsa/18-frontend-coding-utilities.md), which is built entirely on this idea).
 
 **Memory leaks:** a closure keeps its *entire* lexical environment reachable for as long as the closure itself is reachable — not just the specific variables its body happens to reference. If a long-lived closure (an event listener that's never removed, a timer that's never cleared, a module-level cache) was created in the same scope as a large object, that object can stay pinned in memory even though nothing in the program will ever read it again:
 
@@ -261,7 +261,7 @@ box.getValue(); // 1 — found on Box.prototype, not on box itself
 
 A **shallow copy** duplicates only the top level: `{ ...obj }` or `Object.assign({}, obj)` create a new outer object, but any nested object/array inside it is still the *same reference* shared with the original — mutating `copy.nested.x` also mutates `original.nested.x`. A **deep copy** recursively duplicates every nested level, so the clone and the original share no mutable references at all.
 
-[dsa-for-fe/05 Problem 4](../dsa-for-fe/05-frontend-specific-coding.md#problem-4-deep-clone) already implements a baseline recursive `deepClone` and documents its limitations in detail (no circular-reference protection, `Date`/`RegExp`/`Map`/`Set` degrade to plain objects). Here's a more **robust** version that fixes the circular-reference gap with a `WeakMap` and special-cases the most common non-plain types:
+[dsa/18 Problem 4](../dsa/18-frontend-coding-utilities.md#problem-4-deep-clone) already implements a baseline recursive `deepClone` and documents its limitations in detail (no circular-reference protection, `Date`/`RegExp`/`Map`/`Set` degrade to plain objects). Here's a more **robust** version that fixes the circular-reference gap with a `WeakMap` and special-cases the most common non-plain types:
 
 ```js
 function deepClone(value, seen = new WeakMap()) {
@@ -371,7 +371,7 @@ All three mirror the real methods' documented callback signature `(element, inde
 
 ### 11. Implement debounce and throttle. When would you use each in a frontend application?
 
-Both wrap a function in a closure that remembers state between calls — fully implemented, hand-traced, and compared in [dsa-for-fe/05 Problem 1](../dsa-for-fe/05-frontend-specific-coding.md#problem-1-debounce) (Debounce) and [Problem 2](../dsa-for-fe/05-frontend-specific-coding.md#problem-2-throttle) (Throttle). The short version:
+Both wrap a function in a closure that remembers state between calls — fully implemented, hand-traced, and compared in [dsa/18 Problem 1](../dsa/18-frontend-coding-utilities.md#problem-1-debounce) (Debounce) and [Problem 2](../dsa/18-frontend-coding-utilities.md#problem-2-throttle) (Throttle). The short version:
 
 ```js
 function debounce(fn, delay) {
@@ -574,7 +574,7 @@ function deepFreeze(object) {
 
 ### 18. How would you implement a function that groups objects by a property, removes duplicates, or flattens a nested array?
 
-All three are fully implemented, hand-traced, and discussed (including their built-in alternatives) in [dsa-for-fe/05 Frontend-Specific Coding](../dsa-for-fe/05-frontend-specific-coding.md): [Group By](../dsa-for-fe/05-frontend-specific-coding.md#problem-6-group-by), [Remove Duplicates](../dsa-for-fe/05-frontend-specific-coding.md#problem-7-remove-duplicates), and [Flatten Array](../dsa-for-fe/05-frontend-specific-coding.md#problem-5-flatten-array). Condensed:
+All three are fully implemented, hand-traced, and discussed (including their built-in alternatives) in [dsa/18 Frontend Coding Utilities](../dsa/18-frontend-coding-utilities.md): [Group By](../dsa/18-frontend-coding-utilities.md#problem-6-group-by), [Remove Duplicates](../dsa/18-frontend-coding-utilities.md#problem-7-remove-duplicates), and [Flatten Array](../dsa/18-frontend-coding-utilities.md#problem-5-flatten-array). Condensed:
 
 ```js
 function groupBy(items, keyFn) {
