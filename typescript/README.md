@@ -24,9 +24,10 @@ Deep-dive guides for senior TypeScript interviews, verified against the TypeScri
 ## Related Material in This Repository
 
 - React (web) deep dives: [react/README.md](../react/README.md), especially [component patterns](../react/07-component-patterns-and-architecture.md) and [state & data fetching](../react/06-state-management-and-data-fetching.md).
-- React Native (Codegen/TurboModules): [react-native/03-native-integration.md](../react-native/03-native-integration.md).
+- React Native (Codegen/TurboModules): [react-native/04-native-modules-components-and-platform-code.md](../react-native/04-native-modules-components-and-platform-code.md).
+- Testing typed code and contracts: [testing/](../testing/README.md).
 - TypeScript at module boundaries, in monorepos and during migrations: [frontend-architecture/](../frontend-architecture/README.md).
-- JavaScript fundamentals: [js/03-advanced-fundamentals-and-coding.md](../js/03-advanced-fundamentals-and-coding.md).
+- JavaScript fundamentals: [javascript/08-advanced-fundamentals-and-coding.md](../javascript/08-advanced-fundamentals-and-coding.md).
 
 ## Version Notes (verified 2026-11-10)
 
