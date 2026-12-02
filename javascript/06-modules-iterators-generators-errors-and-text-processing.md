@@ -235,7 +235,7 @@ JSON.parse(text, (k, v) => (k.endsWith('At') && typeof v === 'string' ? new Date
 Large integers beyond 2^53 lose precision when parsed as numbers — send as strings (the "JSON.parse source text access" proposal finished for ES2026 helps revivers; support hedged).
 
 **Pitfalls**
-- `JSON.parse(JSON.stringify(x))` is **not** a safe deep clone (drops/transforms types) — use `structuredClone` ([dsa-for-fe/05](../dsa-for-fe/05-frontend-specific-coding.md#problem-4-deep-clone)).
+- `JSON.parse(JSON.stringify(x))` is **not** a safe deep clone (drops/transforms types) — use `structuredClone` ([dsa/18](../dsa/18-frontend-coding-utilities.md#problem-4-deep-clone)).
 - Parsing HTML error pages as JSON → `Unexpected token '<'` ([debugging-scenarios/03 §8](../debugging-scenarios/03-javascript-async-and-data-bugs.md#8-scenario-catalogue-strings-regex-json-and-serialization)).
 - **Never `eval` JSON;** `JSON.parse` is safe for data (not for executing code).
 - **Prototype pollution** when merging parsed JSON into objects ([04 §2](04-prototypes-classes-and-the-object-model.md#2-objects-properties-and-descriptors)).
