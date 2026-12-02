@@ -190,7 +190,7 @@ list.addEventListener('click', (e) => {
 
 **Custom events:** `new CustomEvent('cart:add', { detail, bubbles: true })`; `dispatchEvent`; a tiny **EventEmitter / pub-sub** is a common coding question ([09](09-coding-challenges-polyfills-and-output-prediction.md)).
 
-**Performance:** debounce/throttle high-frequency events (`scroll`, `resize`, `mousemove`, `input`) ([dsa-for-fe/05](../dsa-for-fe/05-frontend-specific-coding.md)); prefer `IntersectionObserver`/`ResizeObserver`; avoid layout reads inside handlers; use `pointer` events for unified input; remove listeners on teardown (`AbortController`).
+**Performance:** debounce/throttle high-frequency events (`scroll`, `resize`, `mousemove`, `input`) ([dsa/18](../dsa/18-frontend-coding-utilities.md)); prefer `IntersectionObserver`/`ResizeObserver`; avoid layout reads inside handlers; use `pointer` events for unified input; remove listeners on teardown (`AbortController`).
 
 **React:** synthetic events delegate at the root; `e.stopPropagation()` interplay with native listeners; handlers run in the event's task — async work and state batching considerations ([react/01](../react/01-rendering-model-and-reconciliation.md)).
 
@@ -281,7 +281,7 @@ console.log(typeof structuredClone, typeof Promise.withResolvers, typeof Array.f
 // feature-detect before use (outputs depend on runtime)
 ```
 
-**Mini tasks to practice:** (1) implement event delegation for a todo list with add/remove; (2) lazy-load images with `IntersectionObserver`; (3) infinite scroll sentinel; (4) debounce a resize handler and read layout once per frame; (5) build a `Set` utility library for pre-ES2025 runtimes; (6) write a feature-detected `toSorted` fallback. Solutions/patterns: [dsa-for-fe/05](../dsa-for-fe/05-frontend-specific-coding.md), [09](09-coding-challenges-polyfills-and-output-prediction.md), [system-design/02](../system-design/02-news-feed-and-infinite-scroll.md).
+**Mini tasks to practice:** (1) implement event delegation for a todo list with add/remove; (2) lazy-load images with `IntersectionObserver`; (3) infinite scroll sentinel; (4) debounce a resize handler and read layout once per frame; (5) build a `Set` utility library for pre-ES2025 runtimes; (6) write a feature-detected `toSorted` fallback. Solutions/patterns: [dsa/18](../dsa/18-frontend-coding-utilities.md), [09](09-coding-challenges-polyfills-and-output-prediction.md), [system-design/02](../system-design/02-news-feed-and-infinite-scroll.md).
 
 ---
 
@@ -400,4 +400,4 @@ flowchart TD
 ## 17. Further Reading
 
 - [TC39 finished proposals](https://github.com/tc39/proposals/blob/main/finished-proposals.md) · [ECMAScript specification](https://tc39.es/ecma262/) · [MDN: JavaScript reference](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference) · [MDN: Introduction to events](https://developer.mozilla.org/en-US/docs/Learn_web_development/Core/Scripting/Events) · [caniuse](https://caniuse.com) · [web.dev: Baseline](https://web.dev/baseline) *(hedged: confirm URLs)*
-- **This repo:** [02 Arrays, objects and modern syntax](02-arrays-objects-collections-and-modern-syntax.md) · [05 Async](05-asynchronous-javascript-event-loop-promises-and-async-await.md) · [06 Modules and iterators](06-modules-iterators-generators-errors-and-text-processing.md) · [dsa-for-fe/05 Frontend-specific coding](../dsa-for-fe/05-frontend-specific-coding.md) · [09 Coding challenges](09-coding-challenges-polyfills-and-output-prediction.md) · [browser-internals/](../browser-internals/README.md) · [debugging-scenarios/05](../debugging-scenarios/05-browser-compatibility-storage-and-environment-bugs.md)
+- **This repo:** [02 Arrays, objects and modern syntax](02-arrays-objects-collections-and-modern-syntax.md) · [05 Async](05-asynchronous-javascript-event-loop-promises-and-async-await.md) · [06 Modules and iterators](06-modules-iterators-generators-errors-and-text-processing.md) · [dsa/18 Frontend coding utilities](../dsa/18-frontend-coding-utilities.md) · [09 Coding challenges](09-coding-challenges-polyfills-and-output-prediction.md) · [browser-internals/](../browser-internals/README.md) · [debugging-scenarios/05](../debugging-scenarios/05-browser-compatibility-storage-and-environment-bugs.md)
