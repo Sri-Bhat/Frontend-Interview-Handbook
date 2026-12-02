@@ -1,6 +1,6 @@
 # Functions, Scope, Closures and `this`
 
-> Verification note: Function semantics, lexical scoping, closures, hoisting of declarations, default-parameter scope, `arguments` vs rest parameters, arrow-function `this`, and the `this` binding rules (`new` > explicit `call`/`apply`/`bind` > method call > default) follow the **ECMAScript specification** and **MDN**. Recursion limits (call-stack depth) are **engine-specific and not specified**; **tail-call optimization is in the spec but is not implemented in most engines** (historically Safari/JavaScriptCore only) so it must not be relied on *(hedged)*. This is the **medium tier** of the JavaScript category. The existing, more compact Q&A on execution context, closures, `this`/`call`/`apply`/`bind` (including a custom `bind`) lives in [08, Q1, Q2, Q5, Q6](08-advanced-fundamentals-and-coding.md#1--explain-the-javascript-execution-context-call-stack-lexical-environment-and-scope-chain) and is **kept intact**; this document adds depth, patterns and interview-style questions around it. Debounce/throttle/memoize implementations stay in [dsa-for-fe/05](../dsa-for-fe/05-frontend-specific-coding.md).
+> Verification note: Function semantics, lexical scoping, closures, hoisting of declarations, default-parameter scope, `arguments` vs rest parameters, arrow-function `this`, and the `this` binding rules (`new` > explicit `call`/`apply`/`bind` > method call > default) follow the **ECMAScript specification** and **MDN**. Recursion limits (call-stack depth) are **engine-specific and not specified**; **tail-call optimization is in the spec but is not implemented in most engines** (historically Safari/JavaScriptCore only) so it must not be relied on *(hedged)*. This is the **medium tier** of the JavaScript category. The existing, more compact Q&A on execution context, closures, `this`/`call`/`apply`/`bind` (including a custom `bind`) lives in [08, Q1, Q2, Q5, Q6](08-advanced-fundamentals-and-coding.md#1--explain-the-javascript-execution-context-call-stack-lexical-environment-and-scope-chain) and is **kept intact**; this document adds depth, patterns and interview-style questions around it. Debounce/throttle/memoize implementations stay in [dsa/18](../dsa/18-frontend-coding-utilities.md).
 
 ## Table of Contents
 
@@ -156,7 +156,7 @@ const c = counter(); c.inc(); c.inc(); c.get();  // 2
 **Use cases**
 - **Encapsulation/private state** (module pattern; privacy before `#private`).
 - **Function factories / partial application** (`makeAdder(5)`).
-- **Callbacks with memory** (debounce timers, once-only guards, memoize caches) — see [dsa-for-fe/05](../dsa-for-fe/05-frontend-specific-coding.md).
+- **Callbacks with memory** (debounce timers, once-only guards, memoize caches) — see [dsa/18](../dsa/18-frontend-coding-utilities.md).
 - **Event handlers** capturing per-item data; **iterators/generators** state.
 - **React hooks**: every render creates new closures capturing that render's props/state.
 
@@ -278,7 +278,7 @@ slugify('  Hello World '); // 'hello-world'
 ```
 Async pipe: `fns.reduce((p, f) => p.then(f), Promise.resolve(x))`.
 
-**Other patterns:** `once`, `memoize` ([dsa-for-fe/05](../dsa-for-fe/05-frontend-specific-coding.md#problem-3-memoize)), `debounce/throttle` ([dsa-for-fe/05](../dsa-for-fe/05-frontend-specific-coding.md#problem-1-debounce)), `retry`, `compose` for middleware (Express/Redux style), decorators (stage 3 syntax — support hedged; HOF equivalents are universal), function factories, strategy maps (`const handlers = { add, remove }`).
+**Other patterns:** `once`, `memoize` ([dsa/18](../dsa/18-frontend-coding-utilities.md#problem-3-memoize)), `debounce/throttle` ([dsa/18](../dsa/18-frontend-coding-utilities.md#problem-1-debounce)), `retry`, `compose` for middleware (Express/Redux style), decorators (stage 3 syntax — support hedged; HOF equivalents are universal), function factories, strategy maps (`const handlers = { add, remove }`).
 
 ---
 
@@ -303,7 +303,7 @@ const addTimestamp2 = (user, now) => ({ ...user, at: now });
 
 - Each call pushes a stack frame; unbounded recursion throws `RangeError: Maximum call stack size exceeded` (limit varies by engine and frame size).
 - **Always define a base case**; ensure each call progresses toward it.
-- **Memoize** overlapping subproblems (Fibonacci): exponential → linear ([dsa-for-fe/05](../dsa-for-fe/05-frontend-specific-coding.md#problem-3-memoize)).
+- **Memoize** overlapping subproblems (Fibonacci): exponential → linear ([dsa/18](../dsa/18-frontend-coding-utilities.md#problem-3-memoize)).
 - **Tail-call optimization** is specified (ES2015) but **not implemented by most engines** *(hedged)*; do not rely on it.
 - **Convert deep recursion to iteration** with an explicit stack/queue (DFS/BFS on large trees/DOM), or use a **trampoline**:
 
@@ -492,4 +492,4 @@ flowchart LR
 ## 18. Further Reading
 
 - [MDN: Closures](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Closures) · [MDN: this](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/this) · [MDN: Functions](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Functions) · [MDN: Arrow functions](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Functions/Arrow_functions) · [MDN: Function.prototype.bind](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Function/bind) *(hedged: confirm URLs)*
-- **This repo:** [01 Fundamentals](01-language-fundamentals-types-coercion-and-equality.md) · [04 Object model](04-prototypes-classes-and-the-object-model.md) · [dsa-for-fe/05 Frontend-specific coding](../dsa-for-fe/05-frontend-specific-coding.md) · [08 Advanced Q&A](08-advanced-fundamentals-and-coding.md) · [09 Coding challenges](09-coding-challenges-polyfills-and-output-prediction.md) · [react/02](../react/02-hooks-deep-dive.md) · [browser-internals/04](../browser-internals/04-javascript-engine-event-loop-and-memory.md)
+- **This repo:** [01 Fundamentals](01-language-fundamentals-types-coercion-and-equality.md) · [04 Object model](04-prototypes-classes-and-the-object-model.md) · [dsa/18 Frontend coding utilities](../dsa/18-frontend-coding-utilities.md) · [08 Advanced Q&A](08-advanced-fundamentals-and-coding.md) · [09 Coding challenges](09-coding-challenges-polyfills-and-output-prediction.md) · [react/02](../react/02-hooks-deep-dive.md) · [browser-internals/04](../browser-internals/04-javascript-engine-event-loop-and-memory.md)
