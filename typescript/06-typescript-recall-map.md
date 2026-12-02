@@ -242,4 +242,4 @@ timeline
 | [03-narrowing-and-type-safety-patterns.md](03-narrowing-and-type-safety-patterns.md) | Narrowing, guards, boundaries, error handling, strict flags, lint |
 | [04-tsconfig-modules-and-tooling.md](04-tsconfig-modules-and-tooling.md) | tsconfig, modules, publishing types, project references, 5→6→7 migration |
 | [05-typescript-with-react-and-apis.md](05-typescript-with-react-and-apis.md) | React/RN/Node typing, React 19 types, data layers |
-| Related | [React recall map](../react/09-react-recall-map.md) · [JS advanced fundamentals](../js/03-advanced-fundamentals-and-coding.md) |
+| Related | [React recall map](../react/09-react-recall-map.md) · [JS advanced fundamentals](../javascript/08-advanced-fundamentals-and-coding.md) |
