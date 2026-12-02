@@ -1,6 +1,6 @@
 # JavaScript Coding Challenges: Utilities, Polyfills, Promises, Data Structures and Output Prediction
 
-> Verification note: All code in this document is **original illustrative code written for this handbook**, targeting modern ECMAScript (ES2022 syntax such as `#private` fields, `??=`, `Object.hasOwn`, `AggregateError`) with notes where newer APIs could replace the hand-written versions. Behaviors cited for output-prediction puzzles follow the **ECMAScript specification** and were reasoned through step by step; **before an interview, run any snippet you plan to rely on in your target runtime**, because engine versions and flags can differ (for example ESM vs CommonJS `this`, Node vs browser timers, availability of `Promise.withResolvers`, `structuredClone`, `Array.fromAsync` — newer features were cross-checked against the **TC39 finished-proposals** list, fetched 2026-11-26, and runtime support is **hedged**). Several utilities already have full, traced write-ups elsewhere in this category and are **linked, not duplicated**: debounce/throttle/memoize/deep clone/flatten/group-by/dedupe/frequency counter in [dsa-for-fe/05](../dsa-for-fe/05-frontend-specific-coding.md); `map`/`filter`/`reduce`, `bind`, `Promise.all`, concurrency limiter in [08](08-advanced-fundamentals-and-coding.md). This document adds **fuller variants, additional polyfills and utilities, a mini-Promise, data-structure questions and a large output-prediction set**. For algorithm patterns (hash map, sliding window, two pointers, stack) see [dsa-for-fe/](../dsa-for-fe/01-hashmap-pattern.md) and [dsa-topics/](../dsa-topics/01-array-problems.md); for UI machine-coding components see [react/07 §12](../react/07-component-patterns-and-architecture.md#12-classic-ui-coding-round-components) and [html-and-css/08](../html-and-css/08-html-css-coding-round-and-debugging-scenarios.md).
+> Verification note: All code in this document is **original illustrative code written for this handbook**, targeting modern ECMAScript (ES2022 syntax such as `#private` fields, `??=`, `Object.hasOwn`, `AggregateError`) with notes where newer APIs could replace the hand-written versions. Behaviors cited for output-prediction puzzles follow the **ECMAScript specification** and were reasoned through step by step; **before an interview, run any snippet you plan to rely on in your target runtime**, because engine versions and flags can differ (for example ESM vs CommonJS `this`, Node vs browser timers, availability of `Promise.withResolvers`, `structuredClone`, `Array.fromAsync` — newer features were cross-checked against the **TC39 finished-proposals** list, fetched 2026-11-26, and runtime support is **hedged**). Several utilities already have full, traced write-ups elsewhere in this category and are **linked, not duplicated**: debounce/throttle/memoize/deep clone/flatten/group-by/dedupe/frequency counter in [dsa/18](../dsa/18-frontend-coding-utilities.md); `map`/`filter`/`reduce`, `bind`, `Promise.all`, concurrency limiter in [08](08-advanced-fundamentals-and-coding.md). This document adds **fuller variants, additional polyfills and utilities, a mini-Promise, data-structure questions and a large output-prediction set**. For algorithm patterns (hash map, sliding window, two pointers, stack) and data-structure topics see [dsa/](../dsa/README.md); for UI machine-coding components see [react/07 §12](../react/07-component-patterns-and-architecture.md#12-classic-ui-coding-round-components) and [html-and-css/08](../html-and-css/08-html-css-coding-round-and-debugging-scenarios.md).
 
 ## Table of Contents
 
@@ -58,7 +58,7 @@ flowchart LR
 
 ## 3. Function Utilities: Debounce (Full), Throttle (Full), Once, Curry, Compose, Retry
 
-Short versions with traces: [dsa-for-fe/05 Problems 1–3](../dsa-for-fe/05-frontend-specific-coding.md#problem-1-debounce). Below are **production-leaning** variants interviewers use as follow-ups.
+Short versions with traces: [dsa/18 Problems 1–3](../dsa/18-frontend-coding-utilities.md#problem-1-debounce). Below are **production-leaning** variants interviewers use as follow-ups.
 
 **Debounce with `leading`/`trailing`, `cancel`, `flush`, and `this` forwarding**
 ```js
@@ -257,7 +257,7 @@ function shuffle(arr) {                        // Fisher-Yates (unbiased); never
 }
 const lastN = (arr, n) => arr.slice(-n);
 ```
-Group by / dedupe / flatten / frequency: [dsa-for-fe/05](../dsa-for-fe/05-frontend-specific-coding.md). Two-sum, anagrams, sliding window, merge intervals, rotate array, move zeroes: [dsa-topics/01](../dsa-topics/01-array-problems.md) and [dsa-for-fe/](../dsa-for-fe/01-hashmap-pattern.md).
+Group by / dedupe / flatten / frequency: [dsa/18](../dsa/18-frontend-coding-utilities.md). Two-sum, anagrams, sliding window, merge intervals, rotate array, move zeroes: [dsa/02](../dsa/02-arrays-and-strings.md) and [dsa/03](../dsa/03-hashing.md).
 
 ---
 
@@ -329,7 +329,7 @@ function flattenObject(obj, prefix = '', out = {}) {
 flattenObject({ a: { b: 1, c: { d: 2 } }, e: 3 });   // { 'a.b': 1, 'a.c.d': 2, e: 3 }
 const unflatten = (flat) => Object.entries(flat).reduce((acc, [k, v]) => set(acc, k, v), {});
 ```
-**Query string parse/stringify**: prefer `URLSearchParams` (`Object.fromEntries(new URLSearchParams(qs))`, handle repeated keys with `getAll`). **Deep clone** (cycles, Date, Map, Set): [08 Q8](08-advanced-fundamentals-and-coding.md#8-what-are-shallow-copy-and-deep-copy-how-would-you-implement-a-robust-deep-clone-function) and [dsa-for-fe/05 Problem 4](../dsa-for-fe/05-frontend-specific-coding.md#problem-4-deep-clone) — or `structuredClone`.
+**Query string parse/stringify**: prefer `URLSearchParams` (`Object.fromEntries(new URLSearchParams(qs))`, handle repeated keys with `getAll`). **Deep clone** (cycles, Date, Map, Set): [08 Q8](08-advanced-fundamentals-and-coding.md#8-what-are-shallow-copy-and-deep-copy-how-would-you-implement-a-robust-deep-clone-function) and [dsa/18 Problem 4](../dsa/18-frontend-coding-utilities.md#problem-4-deep-clone) — or `structuredClone`.
 
 ---
 
@@ -458,7 +458,7 @@ const signal = (value) => { const subs = new Set(); return { get: () => value, s
 ```js
 const composeMiddleware = (mws) => (ctx) => { let i = -1; const dispatch = (n) => { if (n <= i) return Promise.reject(new Error('next() called twice')); i = n; const fn = mws[n]; return fn ? Promise.resolve(fn(ctx, () => dispatch(n + 1))) : Promise.resolve(); }; return dispatch(0); };
 ```
-**Other structure prompts:** stack/queue/linked list ([dsa-topics/02](../dsa-topics/02-linked-list.md)), trie/autocomplete ([system-design/03](../system-design/03-autocomplete-and-typeahead-search.md)), priority queue, binary search, `Array.prototype.sort` comparator logic, matrix rotation, `Counter`/`Pagination` helpers.
+**Other structure prompts:** stack/queue/linked list ([dsa/07](../dsa/07-linked-lists.md)), trie/autocomplete ([system-design/03](../system-design/03-autocomplete-and-typeahead-search.md)), priority queue, binary search, `Array.prototype.sort` comparator logic, matrix rotation, `Counter`/`Pagination` helpers.
 
 ---
 
@@ -480,7 +480,7 @@ const sumPrecise = (nums) => nums.reduce((a, b) => a + Math.round(b * 100), 0) /
 const fib = (() => { const memo = [0, 1]; return function f(n) { return memo[n] ?? (memo[n] = f(n - 1) + f(n - 2)); }; })();
 const isPrime = (n) => { if (n < 2) return false; for (let i = 2; i * i <= n; i++) if (n % i === 0) return false; return true; };
 ```
-Algorithmic string problems (longest substring without repeats, valid parentheses, min window): [dsa-for-fe/02](../dsa-for-fe/02-sliding-window-pattern.md), [dsa-for-fe/04](../dsa-for-fe/04-stack-pattern.md), [dsa-for-fe/01](../dsa-for-fe/01-hashmap-pattern.md).
+Algorithmic string problems (longest substring without repeats, valid parentheses, min window): [dsa/05](../dsa/05-sliding-window.md), [dsa/08](../dsa/08-stacks-and-queues.md), [dsa/03](../dsa/03-hashing.md).
 
 ---
 
@@ -613,7 +613,7 @@ More async mixes and the classic eight-line event-loop trace: [08 Q3](08-advance
 
 ## 14. Interview Questions — Fundamentals
 
-- **Implement debounce/throttle. What's the difference?** [dsa-for-fe/05](../dsa-for-fe/05-frontend-specific-coding.md); add leading/trailing, cancel/flush.
+- **Implement debounce/throttle. What's the difference?** [dsa/18](../dsa/18-frontend-coding-utilities.md); add leading/trailing, cancel/flush.
 - **Implement `bind`/`call`/`apply`.** `Symbol` temp property + `Reflect`/spread; `new` support for `bind`.
 - **Implement `new` and `instanceof`.** `Object.create(Ctor.prototype)` + apply; prototype-chain walk.
 - **Implement `curry` and `compose/pipe`.** `fn.length`-driven accumulation; reduce/reduceRight.
@@ -708,4 +708,4 @@ flowchart TD
 ## 18. Further Reading
 
 - [MDN: Promise](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise) · [Promises/A+ specification](https://promisesaplus.com/) · [MDN: Function.prototype.call](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Function/call) · [MDN: structuredClone](https://developer.mozilla.org/en-US/docs/Web/API/Window/structuredClone) · [lodash docs (reference behaviors)](https://lodash.com/docs) · [TC39 finished proposals](https://github.com/tc39/proposals/blob/main/finished-proposals.md) *(hedged: confirm URLs)*
-- **This repo:** [03 Functions and `this`](03-functions-scope-closures-and-this.md) · [04 Object model](04-prototypes-classes-and-the-object-model.md) · [05 Async](05-asynchronous-javascript-event-loop-promises-and-async-await.md) · [dsa-for-fe/05 Frontend-specific coding](../dsa-for-fe/05-frontend-specific-coding.md) · [08 Advanced Q&A](08-advanced-fundamentals-and-coding.md) · [dsa-for-fe/](../dsa-for-fe/01-hashmap-pattern.md) · [dsa-topics/](../dsa-topics/01-array-problems.md) · [testing/02](../testing/02-unit-testing-and-test-doubles.md)
+- **This repo:** [03 Functions and `this`](03-functions-scope-closures-and-this.md) · [04 Object model](04-prototypes-classes-and-the-object-model.md) · [05 Async](05-asynchronous-javascript-event-loop-promises-and-async-await.md) · [dsa/18 Frontend coding utilities](../dsa/18-frontend-coding-utilities.md) · [08 Advanced Q&A](08-advanced-fundamentals-and-coding.md) · [dsa/03 Hashing](../dsa/03-hashing.md) · [dsa/02 Arrays and strings](../dsa/02-arrays-and-strings.md) · [testing/02](../testing/02-unit-testing-and-test-doubles.md)
