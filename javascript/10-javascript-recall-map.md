@@ -1,6 +1,6 @@
 # JavaScript Recall Map
 
-> Verification note: This is a **revision sheet**, not a tutorial. Each section points to the source document for detail ([01](01-language-fundamentals-types-coercion-and-equality.md) · [02](02-arrays-objects-collections-and-modern-syntax.md) · [03](03-functions-scope-closures-and-this.md) · [04](04-prototypes-classes-and-the-object-model.md) · [05](05-asynchronous-javascript-event-loop-promises-and-async-await.md) · [06](06-modules-iterators-generators-errors-and-text-processing.md) · [07](07-modern-ecmascript-and-javascript-in-the-browser.md) · [dsa-for-fe/05](../dsa-for-fe/05-frontend-specific-coding.md) · [08](08-advanced-fundamentals-and-coding.md) · [09](09-coding-challenges-polyfills-and-output-prediction.md)). Language semantics are standards-based and stable. The **edition labels** for newer features (ES2023 non-mutating array methods, ES2024 `Object.groupBy`/`Promise.withResolvers`, ES2025 Set methods/`Promise.try`/iterator helpers/`RegExp.escape`, ES2026-listed `Error.isError`/`Array.fromAsync`, ES2027-listed Temporal/`using`) come from the **TC39 finished-proposals list** (fetched 2026-11-26); **runtime support, polyfills and transpilation must be confirmed on MDN/caniuse/Node docs** *(hedged)*.
+> Verification note: This is a **revision sheet**, not a tutorial. Each section points to the source document for detail ([01](01-language-fundamentals-types-coercion-and-equality.md) · [02](02-arrays-objects-collections-and-modern-syntax.md) · [03](03-functions-scope-closures-and-this.md) · [04](04-prototypes-classes-and-the-object-model.md) · [05](05-asynchronous-javascript-event-loop-promises-and-async-await.md) · [06](06-modules-iterators-generators-errors-and-text-processing.md) · [07](07-modern-ecmascript-and-javascript-in-the-browser.md) · [dsa/18](../dsa/18-frontend-coding-utilities.md) · [08](08-advanced-fundamentals-and-coding.md) · [09](09-coding-challenges-polyfills-and-output-prediction.md)). Language semantics are standards-based and stable. The **edition labels** for newer features (ES2023 non-mutating array methods, ES2024 `Object.groupBy`/`Promise.withResolvers`, ES2025 Set methods/`Promise.try`/iterator helpers/`RegExp.escape`, ES2026-listed `Error.isError`/`Array.fromAsync`, ES2027-listed Temporal/`using`) come from the **TC39 finished-proposals list** (fetched 2026-11-26); **runtime support, polyfills and transpilation must be confirmed on MDN/caniuse/Node docs** *(hedged)*.
 
 ## Table of Contents
 
@@ -36,7 +36,7 @@
 ```mermaid
 flowchart LR
   B["Basic: 01 Fundamentals, 02 Arrays/Objects/Syntax"] --> M["Medium: 03 Functions/this, 04 Object model"] --> A["Advanced: 05 Async, 06 Modules/Iterators/Text, 07 Modern ES + Browser"]
-  A --> C["Coding: 08 Advanced Q&A, 09 Challenges (+ dsa-for-fe/05 utilities)"]
+  A --> C["Coding: 08 Advanced Q&A, 09 Challenges (+ dsa/18 utilities)"]
 ```
 
 **Event loop turn**
@@ -78,7 +78,7 @@ flowchart TD
 | Event loop, promises, async/await, cancellation | [05](05-asynchronous-javascript-event-loop-promises-and-async-await.md) |
 | Modules, iterators, errors, JSON, regex, dates | [06](06-modules-iterators-generators-errors-and-text-processing.md) |
 | ES editions, DOM/events/browser APIs | [07](07-modern-ecmascript-and-javascript-in-the-browser.md) |
-| Debounce/throttle/memoize/deep clone | [dsa-for-fe/05](../dsa-for-fe/05-frontend-specific-coding.md) |
+| Debounce/throttle/memoize/deep clone | [dsa/18](../dsa/18-frontend-coding-utilities.md) |
 | 20 senior Q&A (execution context to race conditions) | [08](08-advanced-fundamentals-and-coding.md) |
 | Polyfills, utilities, mini-Promise, puzzles | [09](09-coding-challenges-polyfills-and-output-prediction.md) |
 
