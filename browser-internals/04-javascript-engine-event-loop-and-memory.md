@@ -1,6 +1,6 @@
 # JavaScript Engine, Event Loop and Memory (V8 Pipeline, Tasks vs Microtasks, GC, Leaks)
 
-> Verification note: event-loop/rendering relationships were verified in earlier files against web.dev/MDN (long tasks, rAF + `setTimeout` yielding pattern, `scheduler.yield()` support: Chrome/Edge 129, Firefox 142, no Safari; INP and main-thread behaviour from web.dev; origin-based storage/clone behaviour from MDN). The ordering examples below were traced by hand against the HTML/ECMAScript job-queue model. Engine internals (V8's Ignition/Sparkplug/Maglev/TurboFan tiers, hidden classes, inline caches, generational GC, SpiderMonkey/JavaScriptCore tier names) are general knowledge and change between versions — marked *(hedged)*. Related: [01 Architecture](01-browser-architecture-processes-and-site-isolation.md), [03 Parsing, DOM, CSSOM, layout and paint](03-parsing-dom-cssom-layout-and-paint.md), [web-performance/04 JS and INP](../web-performance/04-javascript-main-thread-and-inp.md), [js/03 advanced fundamentals](../js/03-advanced-fundamentals-and-coding.md).
+> Verification note: event-loop/rendering relationships were verified in earlier files against web.dev/MDN (long tasks, rAF + `setTimeout` yielding pattern, `scheduler.yield()` support: Chrome/Edge 129, Firefox 142, no Safari; INP and main-thread behaviour from web.dev; origin-based storage/clone behaviour from MDN). The ordering examples below were traced by hand against the HTML/ECMAScript job-queue model. Engine internals (V8's Ignition/Sparkplug/Maglev/TurboFan tiers, hidden classes, inline caches, generational GC, SpiderMonkey/JavaScriptCore tier names) are general knowledge and change between versions — marked *(hedged)*. Related: [01 Architecture](01-browser-architecture-processes-and-site-isolation.md), [03 Parsing, DOM, CSSOM, layout and paint](03-parsing-dom-cssom-layout-and-paint.md), [web-performance/04 JS and INP](../web-performance/04-javascript-main-thread-and-inp.md), [js/03 advanced fundamentals](../javascript/08-advanced-fundamentals-and-coding.md).
 
 ## Table of Contents
 
@@ -107,7 +107,7 @@ function make(a) { const o = {}; if (a) o.x = 1; o.y = 2; if (!a) o.x = 1; retur
 - **Closures:** inner functions retain references to their **outer environment**. Engines allocate captured variables in a heap **Context** object; only variables actually captured are retained (but engines may retain more conservatively within the same scope *(hedged)*) — large objects can be kept alive unintentionally by long-lived closures (event handlers, timers).
 - **`this` binding:** call-site (`obj.fn()`), `call/apply/bind`, `new`, arrow functions (lexical `this`), strict vs sloppy mode defaults.
 - **Modules:** ES modules have their own top-level scope, strict mode, live bindings, evaluated once, deferred/async loading graph; top-level `await` makes module evaluation async.
-- **Interview framing:** be able to explain stack vs heap, scope chain lookups, closures in loops (`var` vs `let` per-iteration bindings), and `this` rules ([js/03](../js/03-advanced-fundamentals-and-coding.md)).
+- **Interview framing:** be able to explain stack vs heap, scope chain lookups, closures in loops (`var` vs `let` per-iteration bindings), and `this` rules ([javascript/08](../javascript/08-advanced-fundamentals-and-coding.md)).
 
 ---
 
@@ -452,4 +452,4 @@ mindmap
 - [HTML Living Standard — Event loops](https://html.spec.whatwg.org/multipage/webappapis.html#event-loops) · [MDN — The event loop](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Event_loop) · [MDN — Using microtasks](https://developer.mozilla.org/en-US/docs/Web/API/HTML_DOM_API/Microtask_guide)
 - [V8 blog](https://v8.dev/blog) · [MDN — Memory management](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Memory_management) · [Chrome DevTools — Memory](https://developer.chrome.com/docs/devtools/memory-problems)
 - [web.dev — Optimize long tasks](https://web.dev/articles/optimize-long-tasks)
-- This repo: [js/03](../js/03-advanced-fundamentals-and-coding.md) · [web-performance/04](../web-performance/04-javascript-main-thread-and-inp.md) · [react/03](../react/03-concurrent-react-suspense-and-transitions.md)
+- This repo: [javascript/08](../javascript/08-advanced-fundamentals-and-coding.md) · [web-performance/04](../web-performance/04-javascript-main-thread-and-inp.md) · [react/03](../react/03-concurrent-react-suspense-and-transitions.md)
