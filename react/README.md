@@ -30,13 +30,15 @@ Deep-dive guides for senior React interviews, verified against the official reac
 - Browser internals (event loop, rendering pipeline, events, storage, security): [browser-internals/](../browser-internals/README.md).
 - Web security (XSS and Trusted Types, CSP, CSRF, auth/BFF, Server Functions as public endpoints): [web-security/](../web-security/README.md).
 - Networking and API layers beneath data fetching (Fetch, REST/GraphQL, retries, real-time, API client architecture): [networking-and-apis/](../networking-and-apis/README.md).
-- React Native internals and performance: [react-native/](../react-native/README.md) (Tier 6 covers React internals in RN).
-- JavaScript fundamentals used heavily here (closures, event loop, async): [js/03-advanced-fundamentals-and-coding.md](../js/03-advanced-fundamentals-and-coding.md).
-- TypeScript for React (React 19 type changes, typed hooks/context, data layers): [typescript/05-typescript-with-react-and-apis.md](../typescript/05-typescript-with-react-and-apis.md).
-- Next.js App Router (RSC in practice, caching, streaming/PPR, Server Actions): [nextjs-and-rendering/README.md](../nextjs-and-rendering/README.md).
+- Testing React (Testing Library, MSW, hooks, async UI, RSC/Server Actions): [testing/03](../testing/03-component-testing-react.md) and [testing/](../testing/README.md).
 - Application-level architecture (module boundaries, state ownership, monorepos, migrations): [frontend-architecture/](../frontend-architecture/README.md).
 - HTML semantics, forms and CSS behind React UI work: [html-and-css/](../html-and-css/README.md).
 - Accessible React components, focus management and testing: [accessibility/](../accessibility/README.md).
+
+- React Native internals and performance: [react-native/](../react-native/README.md) ([03 React internals in RN](../react-native/03-react-internals-and-rendering-in-react-native.md)).
+- JavaScript fundamentals used heavily here (closures, event loop, async): [javascript/08-advanced-fundamentals-and-coding.md](../javascript/08-advanced-fundamentals-and-coding.md).
+- TypeScript for React (React 19 type changes, typed hooks/context, data layers): [typescript/05-typescript-with-react-and-apis.md](../typescript/05-typescript-with-react-and-apis.md).
+- Next.js App Router (RSC in practice, caching, streaming/PPR, Server Actions): [nextjs-and-rendering/README.md](../nextjs-and-rendering/README.md).
 
 ## Version Notes
 
