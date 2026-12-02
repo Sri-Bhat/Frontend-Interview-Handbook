@@ -473,4 +473,4 @@ flowchart TD
 
 - [Vitest — Guide](https://vitest.dev/guide/) · [Mocking](https://vitest.dev/guide/mocking) · [Browser Mode](https://vitest.dev/guide/browser/) · [Migrating from Jest](https://vitest.dev/guide/migration/jest)
 - [Jest docs](https://jestjs.io/docs/getting-started) · [fast-check](https://fast-check.dev/) · [Stryker Mutator](https://stryker-mutator.io/) *(hedged: check current URLs)*
-- This repo: [01 Testing strategy](01-testing-strategy-and-test-design.md) · [03 Component testing](03-component-testing-react.md) · [js/03](../js/03-advanced-fundamentals-and-coding.md)
+- This repo: [01 Testing strategy](01-testing-strategy-and-test-design.md) · [03 Component testing](03-component-testing-react.md) · [javascript/08](../javascript/08-advanced-fundamentals-and-coding.md)
