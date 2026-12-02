@@ -344,7 +344,7 @@ const b = a;           // same reference
 b.x = 99; a.x;        // 99
 ```
 
-- **Shallow vs deep copy:** spread, `Object.assign`, `slice`, `Array.from` are shallow; `structuredClone` is deep for supported types; JSON round-trip loses types. See [08, Q8](08-advanced-fundamentals-and-coding.md#8-what-are-shallow-copy-and-deep-copy-how-would-you-implement-a-robust-deep-clone-function) and [dsa-for-fe/05](../dsa-for-fe/05-frontend-specific-coding.md#problem-4-deep-clone).
+- **Shallow vs deep copy:** spread, `Object.assign`, `slice`, `Array.from` are shallow; `structuredClone` is deep for supported types; JSON round-trip loses types. See [08, Q8](08-advanced-fundamentals-and-coding.md#8-what-are-shallow-copy-and-deep-copy-how-would-you-implement-a-robust-deep-clone-function) and [dsa/18](../dsa/18-frontend-coding-utilities.md#problem-4-deep-clone).
 - **`const` object:** the binding is fixed; the object can change. `Object.freeze` is shallow ([08, Q17](08-advanced-fundamentals-and-coding.md#17-what-are-objectfreeze-objectseal-and-objectpreventextensions-are-they-deep-operations)).
 - **Immutable update patterns:** `{ ...obj, k: v }`, `arr.with(i, v)`, `toSorted`, `toSpliced` (ES2023), `arr.concat`, `arr.filter` instead of `splice`/`push` when state must not be mutated (React/Redux).
 - **Equality of references:** `a === b` only if same object; important for `React.memo`, `useEffect` deps and caches ([08, Q9](08-advanced-fundamentals-and-coding.md#9-explain-reference-equality-object-mutation-immutability-and-their-effects-on-react-rendering)).
